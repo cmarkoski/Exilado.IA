@@ -15,18 +15,22 @@ const CHECK_TIMEOUT_MS = 15000;
 const DOWNLOAD_STALL_MS = 60 * 1000;
 const HEADERS = { 'User-Agent': 'exilado-ia-updater', Accept: 'application/vnd.github+json' };
 
+// Exilado.IA: a versão é "<versão do original>-asgard.N"; o N conta como 4º número
+// (0.8.2-asgard.2 > 0.8.2-asgard.1), senão as versões do Exilado.IA sobre a mesma base nunca atualizam.
 function parseVersion(v) {
-  return String(v || '')
-    .replace(/^v/i, '')
+  const text = String(v || '').replace(/^v/i, '');
+  const main = text
     .split(/[.-]/)
     .slice(0, 3)
     .map((n) => parseInt(n, 10) || 0);
+  const asgard = /-asgard\.(\d+)/i.exec(text);
+  return [...main, asgard ? parseInt(asgard[1], 10) : 0];
 }
 
 function isNewer(latest, current) {
   const a = parseVersion(latest);
   const b = parseVersion(current);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     if (a[i] !== b[i]) return a[i] > b[i];
   }
   return false;
