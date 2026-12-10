@@ -1,3 +1,29 @@
+<p align="center"><img src="build/icon.png" alt="Exilado.IA" width="160"></p>
+
+<h1 align="center">Exilado.IA</h1>
+
+<p align="center">Versão do clã <b>Asgard</b> do <a href="https://github.com/zahduk/guia-do-exilado"><b>Guia do Exilado</b></a>, de <b>Zahduk</b>, com <b>craft guiado</b>.</p>
+
+> **Créditos:** quase tudo neste programa é o Guia do Exilado, criado por Zahduk e publicado sob a licença MIT.
+> O Exilado.IA é uma versão derivada: mantém a licença e os créditos originais ([LICENSE](LICENSE), [NOTICE.md](NOTICE.md))
+> e acrescenta o craft guiado, feito por Markoski. Dúvidas e problemas do Exilado.IA vêm para cá, não para o projeto original.
+> Se você não precisa do craft guiado, use o original: <https://github.com/zahduk/guia-do-exilado>.
+
+## O que o Exilado.IA acrescenta
+
+- **Craft guiado:** ao copiar uma peça no jogo (Ctrl+C), o popup do item mostra a próxima moeda (Transmutation, Augmentation, Regal, Exalted…), quais metas já apareceram e quais faltam, as vagas livres de prefixo/sufixo e quantas mudanças você já fez.
+- **Craft que não se perde:** copiar outra peça no meio (para ver o preço, por exemplo) guarda o craft; ao copiar a peça de novo, o contador continua de onde parou.
+- **Metas por tipo de peça** em *Ferramentas › Craft guiado* (uma por linha, em inglês como no item copiado).
+- Nome, ícone, pasta de configurações e atualizações próprios: pode ficar instalado junto com o Guia do Exilado original.
+
+**[Baixar o Exilado.IA](https://github.com/cmarkoski/Exilado.IA/releases/latest)**
+
+---
+
+## Sobre o Guia do Exilado (projeto original)
+
+O texto abaixo é do projeto original e descreve as funções que vieram dele.
+
 <p align="center"><img src=".github/imagens/banner.webp" alt="Guia do Exilado" width="820"></p>
 
 <p align="center">Ferramenta gratuita para quem joga <b>Path of Exile 2</b>, em português e inglês.</p>

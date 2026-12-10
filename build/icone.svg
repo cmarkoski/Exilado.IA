@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <radialGradient id="bg" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#16263a"/><stop offset="1" stop-color="#070b12"/></radialGradient>
+ <radialGradient id="shield" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#23415f"/><stop offset="1" stop-color="#0f1d2c"/></radialGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d58b"/><stop offset=".5" stop-color="#c9963f"/><stop offset="1" stop-color="#7d5622"/></linearGradient>
+</defs>
+<rect x="16" y="16" width="480" height="480" rx="96" fill="url(#bg)" stroke="url(#gold)" stroke-width="10"/>
+<circle cx="256" cy="222" r="160" fill="url(#shield)" stroke="url(#gold)" stroke-width="14"/>
+<circle cx="256" cy="222" r="136" fill="none" stroke="#c9963f" stroke-width="3" stroke-dasharray="6 14" opacity=".7"/>
+<!-- martelo -->
+<g transform="translate(20 6) rotate(-35 256 222)">
+ <rect x="244" y="150" width="24" height="200" rx="8" fill="#8a5a2b" stroke="#3b250f" stroke-width="3"/>
+ <rect x="176" y="118" width="160" height="70" rx="12" fill="url(#gold)" stroke="#5a3d15" stroke-width="4"/>
+ <path d="M188 132 h136" stroke="#fff3cf" stroke-width="4" opacity=".55"/>
+</g>
+<!-- faísca de craft -->
+<g fill="#9fd8ff">
+ <path d="M352 110 l9 26 l26 9 l-26 9 l-9 26 l-9 -26 l-26 -9 l26 -9 z"/>
+ <path d="M146 300 l5 14 l14 5 l-14 5 l-5 14 l-5 -14 l-14 -5 l14 -5 z" opacity=".8"/>
+</g>
+<text x="256" y="466" text-anchor="middle" font-family="Georgia, 'DejaVu Serif', serif" font-weight="700" font-size="58" fill="url(#gold)" letter-spacing="6">E·IA</text>
+</svg>
