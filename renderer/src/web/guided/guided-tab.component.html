@@ -1,0 +1,43 @@
+<section class="card guided-tab" (mouseenter)="refresh()">
+  <h2>{{ 'tools.tab.guided' | t }}</h2>
+  <p class="intro">{{ 'guided.tab.intro' | t }}</p>
+
+  <label class="row check">
+    <input type="checkbox" [ngModel]="guided().enabled" (ngModelChange)="setEnabled($event)" />
+    {{ 'guided.tab.enabled' | t }}
+  </label>
+
+  <label class="row">
+    <span>{{ 'guided.tab.limit' | t }}</span>
+    <input class="num" type="number" min="0" max="999" [ngModel]="guided().limit" (ngModelChange)="setLimit($event)" />
+  </label>
+
+  <div class="cols">
+    <div class="classes">
+      <span class="lbl">{{ 'guided.tab.class' | t }}</span>
+      <ul>
+        @for (c of classes; track c) {
+          <li>
+            <button [class.on]="c === itemClass()" (click)="itemClass.set(c)">
+              {{ c }}@if (filled().has(c)) { <span class="dot">•</span> }
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+    <div class="goals">
+      <span class="lbl">{{ 'guided.tab.goals' | t }} · {{ itemClass() }}</span>
+      <textarea rows="10" spellcheck="false" [ngModel]="goals()" (ngModelChange)="setGoals($event)"></textarea>
+      <p class="hint">{{ 'guided.tab.goalsHint' | t }}</p>
+    </div>
+  </div>
+
+  <div class="row session">
+    @if (session().current; as cur) {
+      <span>{{ 'guided.tab.session' | t: { n: cur.attempts, saved: session().saved.size } }}</span>
+    } @else {
+      <span>{{ 'guided.tab.noSession' | t }}</span>
+    }
+    <button class="btn" (click)="reset()">{{ 'guided.tab.reset' | t }}</button>
+  </div>
+</section>

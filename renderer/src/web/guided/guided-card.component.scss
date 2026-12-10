@@ -1,0 +1,54 @@
+.guided {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid #5a4733;
+  border-radius: 8px;
+  background: rgba(212, 154, 92, 0.07);
+  font-size: 18px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #d49a5c;
+}
+
+.count {
+  color: #b9a88f;
+  font-size: 15px;
+  text-align: right;
+}
+
+.advice {
+  margin: 6px 0 0;
+  line-height: 1.3;
+  color: #f3ede4;
+}
+
+.goals {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 16px;
+}
+
+.goals li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  color: #b9a88f;
+}
+
+.goals li.ok {
+  color: #a8d08d;
+}
+
+.goal {
+  flex: 1;
+}
+
+.tag {
+  font-size: 13px;
+  opacity: 0.8;
+}

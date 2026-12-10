@@ -37,7 +37,7 @@ const liveWindow = require('../windowing/live-window.cjs');
 const anointsIpc = require('../anoints/anoints-ipc.cjs');
 
 function exportsDir() {
-  return path.join(app.getPath('documents'), 'Guia do Exilado');
+  return path.join(app.getPath('documents'), 'Exilado.IA');
 }
 
 function registerAppIpc() {

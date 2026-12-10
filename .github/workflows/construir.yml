@@ -1,0 +1,49 @@
+# Exilado.IA: a cada push na main, testa, gera o instalador e o portátil e publica a release
+# "v<versão do package.json>" neste repositório privado (só quem tem acesso ao repositório baixa).
+# Para lançar uma versão nova, suba a versão no package.json; com a mesma versão, a release
+# existente recebe os arquivos novos.
+
+name: Construir
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: construir-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Testes
+        run: |
+          npm run check:i18n
+          npm run test:craft
+          npm run test:guided
+      - run: npm run build
+      - run: npx electron-builder --win --publish never
+      - name: Publicar release
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --title "Exilado.IA $VERSION" --notes "Gerado a partir de ${GITHUB_SHA::7}."
+          fi
+          gh release upload "$TAG" release/*-instalador.exe release/*-portatil.exe --clobber

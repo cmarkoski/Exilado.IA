@@ -3,6 +3,7 @@ import { modifiersPage } from '../../parser/item-parser';
 import { bridge } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
 import { I18n } from '../i18n/i18n';
+import { GuidedCardComponent } from '../guided/guided-card.component';
 import { IconComponent } from '../ui/icon.component';
 import { ItemInfoState } from './item-info.state';
 import { ItemLangService } from './item-lang.service';
@@ -10,7 +11,7 @@ import { ItemLangService } from './item-lang.service';
 @Component({
   selector: 'app-item-tiles',
   host: { style: 'display: contents' },
-  imports: [IconComponent],
+  imports: [IconComponent, GuidedCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './item-tiles.component.html',
   styleUrls: ['./shared.scss', './item-tiles.component.scss'],

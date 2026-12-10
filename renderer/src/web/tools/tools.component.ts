@@ -10,18 +10,19 @@ import { AlarmsComponent } from '../alarms/alarms.component';
 import { CraftComponent } from '../craft/craft.component';
 import { NotesComponent } from '../notes/notes.component';
 import { TradesComponent } from './trades.component';
+import { GuidedTabComponent } from '../guided/guided-tab.component';
 // --- slot: anoints --- (import the Anoints tab component here and add it to `imports`)
 import { AnointsComponent } from '../anoints/anoints.component';
 // --- slot: live ---
 import { LiveSearchComponent } from '../live-search/live-search.component';
 
 // --- slot: anoints --- (add 'anoints' to Tab and TAB_IDS)
-type Tab = 'alarm' | 'notes' | 'trades' | 'macros' | 'craft' | 'anoints' | 'profit' | 'live';
-const TAB_IDS: Tab[] = ['macros', 'craft', 'anoints', 'live', 'profit', 'alarm', 'notes', 'trades'];
+type Tab = 'alarm' | 'notes' | 'trades' | 'macros' | 'craft' | 'guided' | 'anoints' | 'profit' | 'live';
+const TAB_IDS: Tab[] = ['macros', 'guided', 'craft', 'anoints', 'live', 'profit', 'alarm', 'notes', 'trades'];
 
 @Component({
   selector: 'app-tools',
-  imports: [SideNavComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent, AnointsComponent, LiveSearchComponent],
+  imports: [SideNavComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent, AnointsComponent, LiveSearchComponent, GuidedTabComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',
@@ -33,6 +34,7 @@ export class ToolsComponent {
   protected readonly tab = signal<Tab>('macros');
   protected readonly tabs: readonly (SideNavItem & { id: Tab })[] = [
     { id: 'macros', icon: 'chat', label: 'tools.tab.macros' },
+    { id: 'guided', icon: 'target', label: 'tools.tab.guided' },
     { id: 'craft', icon: 'hammer', label: 'tools.tab.craft' },
     // --- slot: anoints --- ({ id: 'anoints', icon: ..., label: 'anoints.title' })
     { id: 'anoints', icon: 'drop', label: 'anoints.title' },

@@ -1,0 +1,20 @@
+@if (view(); as v) {
+  <section class="guided">
+    <header>
+      <b>{{ 'guided.title' | t }}</b>
+      <span class="count">{{ 'guided.attempts' | t: { n: v.attempts } }}@if (v.resumed) { · {{ 'guided.resumed' | t }} }</span>
+    </header>
+    <p class="advice">{{ text() }}</p>
+    @if (v.goals.length) {
+      <ul class="goals">
+        @for (g of v.goals; track g.goal) {
+          <li [class.ok]="g.line">
+            <span class="mark">{{ g.line ? '✓' : '○' }}</span>
+            <span class="goal">{{ g.line ?? g.goal }}</span>
+            <span class="tag">{{ (g.line ? 'guided.goalOk' : 'guided.goalMissing') | t }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

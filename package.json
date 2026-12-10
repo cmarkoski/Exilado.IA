@@ -1,6 +1,6 @@
 {
-  "name": "guia-do-exilado",
-  "version": "0.8.2",
+  "name": "exilado-ia",
+  "version": "0.8.2-asgard.1",
   "scripts": {
     "ng": "ng",
     "content": "node dataParser/build-content.mjs",
@@ -8,6 +8,7 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:ipc": "node scripts/check-ipc.mjs",
     "test:craft": "node --no-warnings scripts/test-craft-engine.mjs",
+    "test:guided": "node --no-warnings scripts/test-guided-craft.mjs",
     "test:regex": "node --no-warnings scripts/test-mod-regex.mjs",
     "test:vendor": "node --no-warnings scripts/test-vendor-classes.mjs",
     "test:lang": "node --no-warnings scripts/test-item-lang.mjs",
@@ -98,9 +99,9 @@
   "author": "Guia do Exilado",
   "main": "main/src/main.cjs",
   "build": {
-    "appId": "br.guiadoexilado.app",
-    "productName": "Guia do Exilado",
-    "copyright": "MIT — Guia do Exilado.",
+    "appId": "br.asgard.exiladoia",
+    "productName": "Exilado.IA",
+    "copyright": "MIT — Guia do Exilado (Zahduk) e Exilado.IA.",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -143,7 +144,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "shortcutName": "Guia do Exilado",
+      "shortcutName": "Exilado.IA",
       "artifactName": "${productName}-${version}-instalador.${ext}"
     },
     "portable": {

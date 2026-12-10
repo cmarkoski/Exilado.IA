@@ -9,11 +9,11 @@ const { Readable, Transform } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const { tr } = require('./lang.cjs');
 
-const REPO = 'zahduk/guia-do-exilado';
+const REPO = 'cmarkoski/exilado.ia';
 /** Longest wait for the release check, and longest time the installer download may go without receiving any data. */
 const CHECK_TIMEOUT_MS = 15000;
 const DOWNLOAD_STALL_MS = 60 * 1000;
-const HEADERS = { 'User-Agent': 'guia-do-exilado-updater', Accept: 'application/vnd.github+json' };
+const HEADERS = { 'User-Agent': 'exilado-ia-updater', Accept: 'application/vnd.github+json' };
 
 function parseVersion(v) {
   return String(v || '')

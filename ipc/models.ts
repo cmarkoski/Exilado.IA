@@ -212,6 +212,8 @@ export interface AppConfig {
   // --- slot: anoints ---
   // reforge = count emotions made from 3 of the previous one.
   anoints: { stock: Record<string, number>; reforge: boolean; sortDesc: boolean };
+  // Exilado.IA: craft guiado (metas por classe de item, em inglês como no item copiado).
+  guided: { enabled: boolean; limit: number; goals: Record<string, string> };
 
   // --- slot: gems ---
   gems: { enabled: boolean; pos?: { x: number; y: number } | null; pinned?: boolean };
