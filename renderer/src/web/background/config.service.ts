@@ -26,6 +26,8 @@ const DEFAULT_CONFIG: AppConfig = {
   // New sections and keys need no migration: merge() fills them in.
   // --- slot: anoints ---
   anoints: { stock: {}, reforge: false, sortDesc: false },
+  // Exilado.IA: craft guiado.
+  guided: { enabled: true, limit: 0, goals: {} },
 
   // --- slot: gems ---
   gems: { enabled: true, pos: null, pinned: false },

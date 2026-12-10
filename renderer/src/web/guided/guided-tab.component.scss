@@ -1,0 +1,79 @@
+.guided-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+}
+
+h2 {
+  margin: 0;
+}
+
+.intro,
+.hint {
+  margin: 0;
+  color: var(--text-muted, #b9a88f);
+  line-height: 1.4;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.num {
+  width: 80px;
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: minmax(170px, 220px) 1fr;
+  gap: 16px;
+}
+
+.lbl {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.classes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.classes button {
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.classes button.on {
+  background: rgba(212, 154, 92, 0.18);
+  color: #f0c38e;
+}
+
+.dot {
+  color: #d49a5c;
+}
+
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+
+.session {
+  justify-content: space-between;
+}
