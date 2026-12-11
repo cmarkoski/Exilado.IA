@@ -11,7 +11,7 @@ const MAX_LEVEL = 100;
 // Caps so a huge build cannot grow past what loadBuild accepts.
 const MAX = { stages: 60, groups: 40, gems: 12, nodes: 3000, items: 40, mods: 40, text: 300, notes: 8000 };
 const RE_ID = /^[a-z0-9-]{1,64}$/;
-const SOURCE_KINDS = new Set(['pob', 'pobbin', 'paste', 'ninja', 'maxroll', 'mobalytics']);
+const SOURCE_KINDS = new Set(['pob', 'pobbin', 'paste', 'ninja', 'maxroll', 'mobalytics', 'poevault']);
 const LEVEL_FROM = new Set(['source', 'title']);
 const RE_SLOT =
   /^(?:weapon|offhand|helmet|body|gloves|boots|amulet|ring[123]|belt|flask\d|charm\d)$/;
@@ -94,7 +94,9 @@ function cleanStage(s) {
 
 function cleanPob(p) {
   if (!isObj(p) || !str(p.profileId, 80) || !str(p.xmlPath, 1000) || !/\.xml$/i.test(p.xmlPath)) return null;
-  return { profileId: p.profileId, xmlPath: p.xmlPath, mtimeMs: Number.isFinite(p.mtimeMs) ? p.mtimeMs : 0 };
+  const out = { profileId: p.profileId, xmlPath: p.xmlPath, mtimeMs: Number.isFinite(p.mtimeMs) ? p.mtimeMs : 0 };
+  // The player changed the PoB file in PoB2: the check-on-start must not replace it.
+  return p.edited === true ? { ...out, edited: true } : out;
 }
 
 // null when the data is not a followed build of this format.
@@ -117,14 +119,18 @@ function cleanBuild(raw) {
   };
 }
 
-function loadBuild(id) {
+// Antivirus or another program holding the file for a moment: not a reason to forget the build.
+const BUSY_CODES = new Set(['EBUSY', 'EPERM', 'EACCES', 'EMFILE']);
+
+// null = missing or damaged; undefined = could not be read right now (only when asked with { busy: true }).
+function loadBuild(id, { busy = false } = {}) {
   if (!dir || !validId(id)) return null;
   try {
     const file = fileOf(id);
     if (fs.statSync(file).size > MAX_FILE_BYTES) return null;
     return cleanBuild(JSON.parse(fs.readFileSync(file, 'utf8')));
-  } catch {
-    return null;
+  } catch (err) {
+    return busy && BUSY_CODES.has(err?.code) ? undefined : null;
   }
 }
 
@@ -170,6 +176,11 @@ function saveBuild(build) {
     fs.writeFileSync(tmp, text, 'utf8');
     fs.renameSync(tmp, file);
   } catch {
+    try {
+      fs.unlinkSync(tmp);
+    } catch {
+      /* never written */
+    }
     return false;
   }
   prune(clean.id);

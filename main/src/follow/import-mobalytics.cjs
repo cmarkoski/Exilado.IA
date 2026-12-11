@@ -27,7 +27,11 @@ function findDocument(root, wantedId = '', mainOnly = false) {
   const walk = (o, depth, path) => {
     if (!o || typeof o !== 'object' || depth > MAX_FIND_DEPTH) return;
     if (isDocument(o)) {
-      found.push({ doc: o, main: path.includes('userGeneratedDocumentBySlug') });
+      // Public pages use userGeneratedDocumentBySlug; profile pages linked by name, ...BySlugifiedName.
+      found.push({
+        doc: o,
+        main: path.some((k) => k.startsWith('userGeneratedDocumentBySlug')),
+      });
       return;
     }
     if (Array.isArray(o)) for (const v of o) walk(v, depth + 1, path);
@@ -75,14 +79,14 @@ function nodeIds(slugs) {
   return ids;
 }
 
+// Weapon set points come apart (set1Tree/set2Tree), outside mainTree; "nodes" holds them too.
 function treeOf(passiveTree) {
+  const set1 = nodeIds(passiveTree?.set1Tree?.selectedSlugs);
+  const set2 = nodeIds(passiveTree?.set2Tree?.selectedSlugs);
   const nodes = [
-    ...new Set([
-      ...nodeIds(passiveTree?.mainTree?.selectedSlugs),
-      ...nodeIds(passiveTree?.ascendancyTree?.selectedSlugs),
-    ]),
+    ...new Set([...nodeIds(passiveTree?.mainTree?.selectedSlugs), ...nodeIds(passiveTree?.ascendancyTree?.selectedSlugs), ...set1, ...set2]),
   ];
-  return nodes.length ? { version: '', nodes } : null;
+  return nodes.length ? { version: '', nodes, ...model.treeSets({ set1, set2 }) } : null;
 }
 
 // Mobalytics has no rarity for non-unique items: guessed from the number of mods.

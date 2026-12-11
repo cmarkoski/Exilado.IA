@@ -4,6 +4,7 @@ const { app, ipcMain, clipboard, shell } = require('electron');
 const fs = require('node:fs');
 const shared = require('./shared.cjs');
 const { tr } = require('./lang.cjs');
+const { itemLogFile } = require('./item-log.cjs');
 const { applyZoom, hudSize, appZoom } = require('../windowing/zoom.cjs');
 const logSession = require('../host-files/log-session.cjs');
 const obsMirror = require('../server/obs-mirror.cjs');
@@ -47,7 +48,7 @@ function registerAppIpc() {
     if (!next || typeof next !== 'object' || Array.isArray(next)) return false;
     // The HUD position is saved by the main process on drag end; the UI's copy must not restore the old one.
     if (prev?.hud?.pos && next.hud && typeof next.hud === 'object') {
-      next.hud = { ...next.hud, pos: prev.hud.pos, posH: prev.hud.posH, posV: prev.hud.posV };
+      next.hud = { ...next.hud, pos: prev.hud.pos, posH: prev.hud.posH, posW: prev.hud.posW, posV: prev.hud.posV };
     }
     if (next.layouts && typeof next.layouts === 'object') next.layouts = { ...next.layouts, pos: prev?.layouts?.pos ?? null, pinned: prev?.layouts?.pinned === true };
     // --- slot: gems ---
@@ -128,19 +129,27 @@ function registerAppIpc() {
     await clipboard.writeText(String(text ?? ''));
     return true;
   });
-  ipcMain.handle('csv:save', (_e, { fileName, content }) => {
+  ipcMain.handle('export:save', (_e, { fileName, content }) => {
     const dir = exportsDir();
     fs.mkdirSync(dir, { recursive: true });
     let safe = String(fileName || 'campanhas-poe2.csv').replace(/[\\/:*?"<>|]/g, '_').replace(/^\.+/, '');
-    if (!safe || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(safe)) safe = 'campanhas-poe2.csv';
+    if (!/\.(csv|json)$/i.test(safe) || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(safe)) safe = 'campanhas-poe2.csv';
     const file = path.join(dir, safe);
     if (path.dirname(file) !== dir) throw new Error(tr('Nome de arquivo inválido', 'Invalid file name'));
-    fs.writeFileSync(file, '\ufeff' + String(content ?? ''), 'utf8'); // BOM so Excel opens it as UTF-8
+    // BOM only for CSV, so Excel opens it as UTF-8; JSON readers reject it.
+    const bom = /\.csv$/i.test(safe) ? '\ufeff' : '';
+    fs.writeFileSync(file, bom + String(content ?? ''), 'utf8');
     return file;
   });
   ipcMain.handle('shell:openExports', () => {
     fs.mkdirSync(exportsDir(), { recursive: true });
     return shell.openPath(exportsDir());
+  });
+  ipcMain.handle('shell:openItemLog', () => {
+    const file = itemLogFile();
+    if (fs.existsSync(file)) shell.showItemInFolder(file);
+    else void shell.openPath(path.dirname(file));
+    return true;
   });
   ipcMain.handle('shell:openExternal', (_e, url) => {
     if (typeof url === 'string' && /^https:\/\//.test(url)) shell.openExternal(url);
