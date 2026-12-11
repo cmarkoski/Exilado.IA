@@ -6,6 +6,7 @@ const paste = require('./import-paste.cjs');
 const ninja = require('./import-ninja.cjs');
 const maxroll = require('./import-maxroll.cjs');
 const mobalytics = require('./import-mobalytics.cjs');
+const poevault = require('./import-poevault.cjs');
 
 function defaultDeps() {
   const net = require('./import-net.cjs');
@@ -18,6 +19,16 @@ function defaultDeps() {
     pageCapture: page.pageCapture,
     newId: store.newId,
     now: Date.now,
+  };
+}
+
+// Same sources without ever showing a site window (the check-on-start runs on its own).
+function silentDeps() {
+  const base = defaultDeps();
+  return {
+    ...base,
+    pageFetch: (site, url, path) => base.pageFetch(site, url, path, { silent: true }),
+    pageCapture: (site, url, opts) => base.pageCapture(site, url, { ...opts, silent: true }),
   };
 }
 
@@ -47,6 +58,12 @@ async function importBuild(input, deps = defaultDeps()) {
     case 'mobalytics-profile':
       build = await mobalytics.importMobalytics(target, opts, deps);
       break;
+    case 'poevault-guide':
+      build = await poevault.importPoeVault(target, opts, deps);
+      break;
+    case 'poevault-planner':
+      build = await poevault.importPoeVaultPlanner(target, opts, deps);
+      break;
     default:
       fail('unsupported');
   }
@@ -55,4 +72,4 @@ async function importBuild(input, deps = defaultDeps()) {
   return build;
 }
 
-Object.assign(exports, { importBuild });
+Object.assign(exports, { importBuild, silentDeps });

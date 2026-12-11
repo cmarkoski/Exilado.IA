@@ -409,6 +409,8 @@ export interface PobTraderCardMod {
   crafted?: boolean;
   fractured?: boolean;
   desecrated?: boolean;
+  // Trade listing tier: "P2" (prefix), "S1" (suffix); hybrid mods "P1 + S2".
+  tier?: string;
 }
 
 export interface PobTraderItemCard {
@@ -754,8 +756,9 @@ export interface ExiladoBridge {
   env: { onUpdate(cb: (env: EnvInfo) => void): Unsub };
   clipboard: { write(text: string): Promise<boolean> };
   files: {
-    saveCsv(fileName: string, content: string): Promise<string>;
+    saveExport(fileName: string, content: string): Promise<string>;
     openExports(): Promise<string>;
+    openItemLog(): Promise<boolean>;
     openExternal(url: string): Promise<boolean>;
   };
   channel: {
@@ -959,7 +962,7 @@ export interface ExiladoStashApi {
 }
 
 // --- slot: follow --- (followed build: the Minha build tab, the Alt+B card #/follow and the stage notice #/notice)
-export type FollowErrorCode = 'empty' | 'unsupported' | 'network' | 'blocked' | 'not-found' | 'invalid' | 'cancelled' | 'wait';
+export type FollowErrorCode = 'empty' | 'unsupported' | 'network' | 'blocked' | 'not-found' | 'invalid' | 'cancelled' | 'wait' | 'no-pob';
 export type FollowReply<T> = { ok: true; data: T } | { ok: false; code: FollowErrorCode; error: string };
 
 // What the main window sends to the Alt+B card: the whole build so Q/E can browse, plus the stage for the current level.
@@ -970,6 +973,8 @@ export interface FollowCardState {
   level: number | null;
   // Start level of each stage (null = unknown), same order as build.stages.
   starts: (number | null)[];
+  // Stage the character is at (level and act entered); missing in older states: worked out from the levels.
+  here?: number;
 }
 
 // Shown for a few seconds when a level-up enters a new stage.

@@ -58,6 +58,11 @@ same(kind('abc123'), 'erro:invalid', 'texto curto sem link');
 same(kind('olá, tudo bem?'), 'erro:unsupported', 'frase qualquer');
 ok(kind('https://poe.ninja/poe2/profile/%2E%2E/x/character/y').startsWith('erro:'), 'link com ".." no caminho é recusado');
 
+{
+  // Character link copied from the poe.ninja builds list.
+  const c = input.classifyInput('https://poe.ninja/poe2/builds/runesofaldur/character/Conta-0416/Persona#i=0');
+  same([c.kind, c.account, c.league, c.character, c.url], ['ninja', 'Conta-0416', 'runesofaldur', 'Persona', 'https://poe.ninja/poe2/profile/Conta-0416/runesofaldur/character/Persona'], 'poe.ninja: link de personagem da lista de builds');
+}
 const links = {
   'https://pobb.in/DttTF88yOjkA': ['paste', 'pobbin', 'https://pobb.in/DttTF88yOjkA/raw'],
   'pobb.in/pob/DttTF88yOjkA': ['paste', 'pobbin', 'https://pobb.in/DttTF88yOjkA/raw'],
@@ -123,6 +128,24 @@ same(
   ['mobalytics-profile', '707d6652-763e-4acb-9ae6-dc97e934a596'],
   'build de perfil do Mobalytics',
 );
+const profSlug = input.classifyInput(
+  'https://mobalytics.gg/poe-2/profile/tesdey/builds/1-0-cyclone-knight-blood-and-sand-duelist-starter',
+);
+same(
+  [profSlug.kind, profSlug.uuid, profSlug.url],
+  [
+    'mobalytics-profile',
+    '',
+    'https://mobalytics.gg/poe-2/profile/tesdey/builds/1-0-cyclone-knight-blood-and-sand-duelist-starter',
+  ],
+  'build de perfil do Mobalytics pelo nome',
+);
+const longSlug = 'a'.repeat(92);
+same(
+  [kind(`https://mobalytics.gg/poe-2/builds/${longSlug}`), kind(`https://mobalytics.gg/poe-2/profile/x/builds/${longSlug}`)],
+  ['mobalytics-build', 'mobalytics-profile'],
+  'Mobalytics: nome longo (92 letras)',
+);
 const refused = [
   'https://evil.com/pob/abc',
   'https://pobb.in.evil.com/abc',
@@ -135,7 +158,7 @@ const refused = [
   'https://pobb.in:8443/abc',
   'https://pobb.in/',
   'https://pobb.in/a/b/c',
-  'https://mobalytics.gg/poe-2/profile/alguem/builds/nao-e-uuid',
+  'https://mobalytics.gg/poe-2/profile/alguem/builds/nome/extra',
   'https://maxroll.gg/d4/planner/abc',
   'https://poe.ninja/poe2/builds/vaal',
   'https://pobb.in/%2e%2e%2fetc',
@@ -313,7 +336,18 @@ const mobBuild = (file, opts = {}) => {
     sourceUrl: j.source,
   });
 };
+same(pasteMod.buildFromPobText(fs.readFileSync(new URL('./fixtures/follow/pob-zahduk.xml', import.meta.url), 'utf8').replace(/ascendClassName="[^"]*"/, 'ascendClassName="None"'), { id: 'n', importedAt: 1 }).ascendancy, '', 'PoB sem ascendência: não vira "None"');
 const huntress = mobBuild('mobalytics-public-act-titles.json');
+{
+  // Weapon set points come in set1Tree/set2Tree, apart from mainTree (chaos-dot-lich-starter, 10/12/2026).
+  const j = fixture('mobalytics-public-act-titles.json');
+  const doc = mobalytics.findDocument(j);
+  const tree = doc.data.buildVariants.values[0].passiveTree;
+  tree.set1Tree = { selectedSlugs: ['node-39987', 'node-111'] };
+  tree.set2Tree = { selectedSlugs: ['node-58362'] };
+  const t = mobalytics.buildFromMobalyticsDoc(doc, { id: 'm', importedAt: 1, sourceUrl: j.source }).stages[0].tree;
+  same([t.set1, t.set2, t.nodes.includes(39987) && t.nodes.includes(58362)], [[39987, 111], [58362], true], 'Mobalytics: pontos dos conjuntos de arma 1 e 2');
+}
 same(
   huntress.stages.map((s) => s.title),
   ['Level 1-14 (Act 1)', 'Level 15-28 (Act 2)', 'Level 29-58+ (Act 3+)'],
@@ -413,6 +447,25 @@ same(
   null,
   'Mobalytics: documento de outra build não serve',
 );
+const cyclone = mobalytics.buildFromMobalyticsDoc(
+  mobalytics.findDocument(fixture('mobalytics-profile-slug-cyclone.json'), '', true),
+  { id: 'c', importedAt: 1 },
+);
+same(
+  [cyclone.name, cyclone.className, cyclone.ascendancy, cyclone.stages.map((s) => s.title)],
+  [
+    '[1.0] 🌪️Cyclone Knight🌪️ — Blood & Sand Duelist Starter',
+    'Duelist',
+    'Knight',
+    ['Early Campaign (Lv1–22)', 'Cyclone Knight (Lv22+)'],
+  ],
+  'Mobalytics perfil pelo nome: documento da página, não o de outra build',
+);
+same(
+  [cyclone.stages[1].groups[0].gems.map((g) => g.name), cyclone.stages[1].items.length, cyclone.stages[0].tree],
+  [['Cyclone', 'Rage I', 'Burgeon I', 'Close Combat I'], 3, null],
+  'Mobalytics perfil pelo nome: gemas, itens e árvore vazia',
+);
 const noVariants = {
   id: 'z',
   data: { name: 'Só PoB', pobCode, buildVariants: { values: {} } },
@@ -485,6 +538,17 @@ same(
   'Maxroll: planner no HTML do guia',
 );
 same(maxroll.plannerIdFromGuide('<div></div>'), null, 'Maxroll: guia sem planner');
+// Guide with several variants (Minion Army: Shaman, Lich, Infernalist): item links in the text point at
+// the other variants' planners and come first; the guide's own planner is the one in its planner embeds.
+same(
+  maxroll.plannerIdFromGuide(
+    '<p><span class="poe2-item" data-poe2-id="194" data-poe2-profile="czazd00i">Enfolding Dawn</span>' +
+      '<span class="poe2-item" data-poe2-id="97" data-poe2-profile="56dw80q4">Evergrasping Ring</span></p>' +
+      '<div class="poe2-embed" data-poe2-profile="pufby0g9" data-poe2-id="planner" data-poe2-type="questMods"></div>',
+  ),
+  'pufby0g9',
+  'Maxroll: guia com várias variantes usa o planner do embed, não o do link de item',
+);
 
 // Newer planners: tree history as { add, remove } steps, unnamed rares and uniques by game id.
 const newer = maxroll.buildFromMaxrollPlanner({
@@ -690,6 +754,100 @@ same(
   'not-found',
   'guia do Maxroll sem planner',
 );
+// PoE Vault guides are articles: the build is the pobb.in link in the text, the guide stays as the source.
+same(kind('https://www.poe-vault.com/poe2/ranger/pathfinder/poison-build-guide'), 'poevault-guide', 'guia do PoE Vault');
+same(
+  input.classifyInput('poe-vault.com/poe2/witch/lich/beginner-witch-leveling-guide').url,
+  'https://www.poe-vault.com/poe2/witch/lich/beginner-witch-leveling-guide',
+  'guia do PoE Vault sem www',
+);
+for (const bad of ['https://www.poe-vault.com/poe2/', 'https://www.poe-vault.com/poe2/news/algo', 'https://www.poe-vault.com/poe2/guides/act-1-boss-guide', 'https://www.poe-vault.com/poe1/ranger/x/y'])
+  same(input.classifyInput(bad).error, 'unsupported', 'PoE Vault fora de guia de classe: ' + bad);
+same(require('../main/src/follow/import-poevault.cjs').pobLinkFromGuide('<a href="https://pobb.in/pob/AbC1">x</a>'), 'https://pobb.in/AbC1', 'PoE Vault: link pobb.in/pob/<id>');
+const vaultAsked = [];
+const viaVault = await importBuild(
+  'https://www.poe-vault.com/poe2/ranger/pathfinder/poison-build-guide',
+  deps({
+    fetchText: async (url, o) => {
+      vaultAsked.push([url, o.hosts]);
+      return url.includes('poe-vault')
+        ? '<p>If you prefer to use Path of Building, <a href=\"https://pobb.in/BMQXD04oxptQ\">here</a></p>'
+        : pobCode;
+    },
+  }),
+);
+same(
+  [viaVault.source, vaultAsked],
+  [
+    { kind: 'poevault', url: 'https://www.poe-vault.com/poe2/ranger/pathfinder/poison-build-guide' },
+    [
+      ['https://www.poe-vault.com/poe2/ranger/pathfinder/poison-build-guide', ['poe-vault.com']],
+      ['https://pobb.in/BMQXD04oxptQ/raw', ['pobb.in']],
+    ],
+  ],
+  'importar guia do PoE Vault pelo link do pobb.in',
+);
+same(
+  await codeOf(() =>
+    importBuild(
+      'https://www.poe-vault.com/poe2/warrior/titan/stampede-build-guide',
+      deps({ fetchText: async () => '<p>sem PoB</p>' }),
+    ),
+  ),
+  'no-pob',
+  'guia do PoE Vault sem link do PoB',
+);
+// PoE Vault planner (newer guides): the build is brotli JSON in the planner address; an = [[node, weapon set]].
+{
+  const zlib = require('node:zlib');
+  const vault = require('../main/src/follow/import-poevault.cjs');
+  const plan = {
+    v: 1,
+    cls: 'warrior',
+    asc: 'titan',
+    ver: '0.5.5.4',
+    vs: [
+      {
+        n: 'Endgame',
+        s: [{ name: 'Endgame', slots: [[493, 231], [97]] }],
+        t: { i: 0, ts: [{ n: 'Endgame', an: [[10, 0], [11, 1], [12, 2], [13, 0]] }] },
+        g: { s: { helmet: { n: 'Onslaught Brow', b: 'Imperial Greathelm', r: 'rare', m: { explicit: [{ k: '+# to maximum Life', ro: [47] }] } } }, ws: { set1: { weapon1: { n: 'Arma', b: 'Massive Greathammer', r: 'rare' } } } },
+      },
+    ],
+  };
+  const hash = zlib.brotliCompressSync(Buffer.from(JSON.stringify(plan))).toString('base64');
+  const gems = { '0.5.5.4': [[493, 'Metadata/Items/Gem/SkillGemStampede'], [231, 'Metadata/Items/Gems/SupportGemFistOfWarThree'], [97, 'Metadata/Items/Gems/SkillGemInfernalCry']] };
+  const pageAsked = [];
+  const vdeps = (html) =>
+    deps({
+      fetchText: async () => html,
+      pageCapture: async (site, url, o) => {
+        pageAsked.push([site, url]);
+        return o.pick({ hash, gems });
+      },
+    });
+  const b = await importBuild('https://www.poe-vault.com/poe2/warrior/titan/stampede-build-guide', vdeps('<script>{\\"embedUrl\\":\\"sW0ZEVAnKS3r\\"}</script>'));
+  const st = b.stages[0];
+  same(
+    [b.className, b.ascendancy, b.source.kind, st.title, st.tree.nodes, st.tree.set1, st.tree.set2, st.groups.map((g) => g.gems.map((x) => [x.gameId, x.support]))],
+    ['Warrior', 'Titan', 'poevault', 'Endgame', [10, 11, 12, 13], [11], [12], [[['Metadata/Items/Gem/SkillGemStampede', false], ['Metadata/Items/Gems/SupportGemFistOfWarThree', true]], [['Metadata/Items/Gems/SkillGemInfernalCry', false]]]],
+    'PoE Vault: planner do guia com conjuntos de arma e gemas',
+  );
+  same(
+    [st.items.map((i) => [i.slot, i.name, i.mods]), pageAsked],
+    [[['helmet', 'Onslaught Brow', ['+47 to maximum Life']], ['weapon', 'Arma', []]], [['poevault', 'https://www.poe-vault.com/poe2/tools/build-planner?uid=sW0ZEVAnKS3r']]],
+    'PoE Vault: itens do planner e página aberta',
+  );
+  const link = input.classifyInput('https://www.poe-vault.com/poe2/tools/build-planner?uid=sW0ZEVAnKS3r');
+  same([link.kind, link.uid], ['poevault-planner', 'sW0ZEVAnKS3r'], 'PoE Vault: link direto do planner');
+  same(input.classifyInput('https://www.poe-vault.com/poe2/tools/build-planner?hash=' + encodeURIComponent(hash)).hash, hash, 'PoE Vault: link do planner com a build no endereço');
+  same(await codeOf(() => vault.decodePlan('isso não é um plano')), 'invalid', 'PoE Vault: plano inválido');
+  same(
+    await codeOf(() => importBuild('https://www.poe-vault.com/poe2/warrior/titan/stampede-build-guide', vdeps('<p>nada</p>'))),
+    'no-pob',
+    'PoE Vault: guia sem PoB e sem planner',
+  );
+}
 // Public pages carry the build under userGeneratedDocumentBySlug (PAGE_STATE_JS maps each query to state.data).
 const pageShape = (f) =>
   f.field === 'userGeneratedDocumentBySlug' ? [[{ game: { documents: { userGeneratedDocumentBySlug: f.document } } }]] : f;
@@ -753,6 +911,19 @@ try {
 }
 same(busy?.code, 'cancelled', 'importação em andamento usa o código "cancelled"');
 
+{
+  // Check-on-start never opens a site window: the page helpers get silent.
+  const page = require('../main/src/follow/page-window.cjs');
+  const seen = [];
+  const keep = { pageFetch: page.pageFetch, pageCapture: page.pageCapture };
+  page.pageFetch = async (...a) => (seen.push(['fetch', a[3]]), null);
+  page.pageCapture = async (...a) => (seen.push(['capture', a[2].silent]), null);
+  const sd = require('../main/src/follow/follow-import.cjs').silentDeps();
+  await sd.pageFetch('ninja', 'u', '/p');
+  await sd.pageCapture('mobalytics', 'u', { pick: () => null });
+  Object.assign(page, keep);
+  same(seen, [['fetch', { silent: true }], ['capture', true]], 'conferência ao abrir: janelas dos sites em modo silencioso');
+}
 // --- saved builds ---
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gde-follow-'));
 try {
@@ -774,6 +945,22 @@ try {
     'nível fora de 1-100 vira vazio',
   );
   same(store.loadBuild('../config'), null, 'id com caminho é recusado');
+  // Check-on-start: builds from a link, unless the player changed the PoB file in PoB2 (store keeps that mark).
+  const pobFile = { profileId: saved.id, xmlPath: path.join(tmp, 'follow-x.xml'), mtimeMs: 5 };
+  const editedInPob = { ...saved, id: store.newId(), pob: { ...pobFile, edited: true } };
+  ok(store.saveBuild(editedInPob), 'salva build editada no PoB2');
+  same(store.loadBuild(editedInPob.id).pob.edited, true, 'marca de editada no PoB2 fica salva');
+  const { checksOnStart } = require('../main/src/follow/follow-ipc.cjs');
+  same(
+    [
+      checksOnStart({ ...saved, pob: pobFile }),
+      checksOnStart(editedInPob),
+      checksOnStart({ ...saved, source: { kind: 'pob', url: '' } }),
+      checksOnStart({ ...saved, source: { kind: 'ninja', url: 'https://poe.ninja/poe2/profile/A-1/liga/character/B' } }),
+    ],
+    [true, false, false, true],
+    'conferência ao abrir: com link sim; editada no PoB2, sem link: não',
+  );
   same(store.loadBuild('nao-existe'), null, 'arquivo que não existe');
   fs.writeFileSync(path.join(tmp, 'quebrada.json'), '{ isso não é json');
   same(store.loadBuild('quebrada'), null, 'arquivo estragado');

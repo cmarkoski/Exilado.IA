@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { TrimmedIconDirective } from './trimmed-icon.directive';
 import { CraftDataService } from './craft-data.service';
 import { CURRENCIES, FLUXES, OMENS, essenceType, maxSockets } from './craft-engine';
 import type { Material, Omen } from './craft-types';
@@ -11,7 +12,7 @@ type MatTab = 'currencies' | 'essences' | 'desecrate' | 'alloys' | 'fluxes' | 's
 @Component({
   selector: 'app-craft-materials',
   host: { style: 'display: contents' },
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, TrimmedIconDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './craft-materials.component.html',
   styleUrls: ['./shared.scss', './craft-materials.component.scss'],
@@ -61,7 +62,7 @@ export class CraftMaterialsComponent {
     const t: { id: MatTab; label: string; icon: string[] }[] = [{ id: 'currencies', label: 'craft.currencies', icon: ['Chaos Orb'] }];
     const first = (names: (string | undefined)[]) => names.filter(Boolean) as string[];
     t.push({ id: 'essences', label: 'craft.essences', icon: first([...this.state.essenceMats().map((m) => m.name), 'Essence of Abrasion']) });
-    t.push({ id: 'desecrate', label: 'craft.desecrate', icon: first([this.state.bones()[1]?.name, 'Preserved Rib']) });
+    t.push({ id: 'desecrate', label: 'craft.desecrate', icon: first([(this.state.bones()[1] ?? this.state.bones()[0])?.name, 'Preserved Rib']) });
     if (this.state.alloyMats().length) t.push({ id: 'alloys', label: 'craft.alloys', icon: first([this.state.alloyMats()[0].name]) });
     t.push({ id: 'fluxes', label: 'craft.fluxes', icon: ['Blazing Flux'] });
     if (d && maxSockets(d) > 0 && this.state.socketMats().length) t.push({ id: 'sockets', label: 'craft.augments', icon: first([...this.state.socketMats().map((m) => m.name), 'Desert Rune']) });

@@ -30,6 +30,8 @@ export interface SavedModSel {
   mode: 'any' | 'all' | 'affix';
   minUses: number;
   minItemLevel: number;
+  // Bases: list the modifiers of every equipment, not only the chosen class's.
+  allMods?: boolean;
 }
 
 export type UiLang = 'pt-BR' | 'en';
@@ -71,7 +73,7 @@ export interface PobBuildProfile {
 }
 
 // Followed build (Minha build tab): the same shape for every source; saved by the main process in userData/follow/<id>.json.
-export type FollowSourceKind = 'pob' | 'pobbin' | 'paste' | 'ninja' | 'maxroll' | 'mobalytics';
+export type FollowSourceKind = 'pob' | 'pobbin' | 'paste' | 'ninja' | 'maxroll' | 'mobalytics' | 'poevault';
 
 export interface FollowGem {
   name: string;
@@ -242,7 +244,7 @@ export interface AppConfig {
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
   ui: { lang: UiLang; gameNames: GameNamesMode; /** Set by hand: automatic detection no longer changes it. */ gameNamesManual?: boolean; /** 1 = original; default 1.1. */ appScale?: number; };
-  window: { escMenu: boolean; startMinimized: boolean; disableGpu?: boolean; gameTitle?: string };
+  window: { escMenu: boolean; startMinimized: boolean; disableGpu?: boolean; gameTitle?: string; /** Saves every item read to debug-itens.log. */ debugItems?: boolean };
   obs?: { enabled: boolean; port: number; key: string };
   itemInfo: { enabled: boolean; omnikey: boolean };
   mapInfo: {
@@ -327,7 +329,7 @@ export interface HudSnapshot {
   stepTitle: string;
   stepKind: StepKind;
   stepNotes: string[];
-  optionals: { text: string; reward: RewardItem[] }[];
+  optionals: { text: string; reward: RewardItem[]; league?: boolean }[];
   rewards: { from?: string; items: RewardItem[] }[];
   bonuses: { title: string; where: string; items: HudQuestItem[] }[];
   destination: string;
@@ -376,6 +378,7 @@ export interface TimerRun {
   finished: boolean;
   // A new character restarts the run.
   character?: string;
+  deaths?: number;
   // Records only compare runs with the same last act; older runs are converted on load.
   lastAct?: number;
 }

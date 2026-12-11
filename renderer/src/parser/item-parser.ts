@@ -23,6 +23,7 @@ export interface ItemMod {
   incr?: number;
   // Average roll quality (0..1) over the values with a range.
   roll?: number;
+  rollLines?: number;
 }
 
 export interface ParsedItem {
@@ -62,7 +63,8 @@ function headerKind(words: string): { kind: ModKind; origin: ModOrigin } {
 // Both are "enchant" on the trade site.
 const ENHANCEMENT = /^\{\s*(Corruption Enhancement|Enhancement)\s*(?:—\s*(.+?))?\s*\}$/i;
 
-const RANGE = /([+-]?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/g;
+// "179(170-179)" or, when the roll has a single base value, "50(40)" (same as EE2: max = min).
+const RANGE = /([+-]?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)(?:[-–](-?\d+(?:\.\d+)?))?\)/g;
 
 // Ctrl+Alt+C brings the value BEFORE the quality bonus; the game and trade site show it after (28 -> 39). The roll bar stays as it came.
 function scaleByQuality(parts: ModPart[], tags: string | undefined): void {
@@ -107,7 +109,7 @@ function parseLine(line: string): { parts: ModPart[]; rolls: number[] } {
     if (m.index! > last) parts.push({ text: line.slice(last, m.index) });
     const value = parseFloat(m[1]);
     const min = parseFloat(m[2]);
-    const max = parseFloat(m[3]);
+    const max = m[3] === undefined ? min : parseFloat(m[3]);
     parts.push({ value, min, max, shown: m[1] });
     if (max !== min) rolls.push(Math.max(0, Math.min(1, (Math.abs(value) - Math.abs(min)) / (Math.abs(max) - Math.abs(min)))));
     last = m.index! + m[0].length;
@@ -238,7 +240,12 @@ export function parseItem(raw: string): ParsedItem | null {
         }
         scaleByQuality(parts, cur.tags);
         cur.lines.push(parts);
-        if (rolls.length) cur.roll = ((cur.roll ?? 0) * (cur.lines.length - 1) + rolls.reduce((a, b) => a + b, 0) / rolls.length) / cur.lines.length;
+        if (rolls.length) {
+          // Averaged over the lines that have a range only: a fixed line must not pull the roll down.
+          const n = (cur.rollLines ?? 0) + 1;
+          cur.roll = ((cur.roll ?? 0) * (n - 1) + rolls.reduce((a, b) => a + b, 0) / rolls.length) / n;
+          cur.rollLines = n;
+        }
       }
       continue;
     }

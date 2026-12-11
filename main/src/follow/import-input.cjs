@@ -8,6 +8,8 @@ const RE_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RE_LOCALE = /^[a-z]{2}(?:-[a-z]{2})?$/i;
 const MAX_SEGMENT_CHARS = 100;
+// Mobalytics build names come from the title and can be long.
+const RE_SLUG = new RegExp(`^[A-Za-z0-9_-]{1,${MAX_SEGMENT_CHARS}}$`);
 
 // Every host the importers may contact, without "www.".
 const HOSTS = Object.freeze({
@@ -16,6 +18,8 @@ const HOSTS = Object.freeze({
   maxroll: 'maxroll.gg',
   maxrollPlanner: 'planners.maxroll.gg',
   mobalytics: 'mobalytics.gg',
+  poevault: 'poe-vault.com',
+  poevaultData: 'wp.icy-veins.com',
   poe2db: 'poe2db.tw',
   pastebin: 'pastebin.com',
   rentry: 'rentry.co',
@@ -88,8 +92,10 @@ function ninja(seg) {
       `https://poe.ninja/poe2/pob/${id}`,
     );
   }
-  if (seg[1] === 'profile' && seg[4] === 'character' && seg.length === 6) {
-    const [account, league, , character] = seg.slice(2);
+  // Character links from the builds list (/poe2/builds/<league>/character/<account>/<character>) point to the same profile.
+  const fromList = seg[1] === 'builds' && seg[3] === 'character' && seg.length === 6;
+  if ((seg[1] === 'profile' && seg[4] === 'character' && seg.length === 6) || fromList) {
+    const [account, league, , character] = fromList ? [seg[4], seg[2], '', seg[5]] : seg.slice(2);
     const url = `https://poe.ninja/poe2/profile/${enc(account)}/${enc(league)}/character/${enc(character)}`;
     return { kind: 'ninja', account, league, character, url };
   }
@@ -132,20 +138,39 @@ function maxrollPlanner(seg) {
 function mobalytics(seg) {
   const s = seg[0] !== 'poe-2' && RE_LOCALE.test(seg[0] || '') ? seg.slice(1) : seg;
   if (s[0] !== 'poe-2') return null;
-  if (s[1] === 'builds' && s.length === 3 && RE_ID.test(s[2]))
+  if (s[1] === 'builds' && s.length === 3 && RE_SLUG.test(s[2]))
     return {
       kind: 'mobalytics-build',
       slug: s[2],
       url: `https://mobalytics.gg/poe-2/builds/${s[2]}`,
     };
-  if (s[1] === 'profile' && s[3] === 'builds' && s.length === 5 && RE_UUID.test(s[4])) {
+  // Profile builds are linked by id (uuid) or by a readable name ("1-0-cyclone-knight-...").
+  if (s[1] === 'profile' && s[3] === 'builds' && s.length === 5 && RE_SLUG.test(s[4])) {
+    const id = s[4].toLowerCase();
     return {
       kind: 'mobalytics-profile',
-      uuid: s[4].toLowerCase(),
-      url: `https://mobalytics.gg/poe-2/profile/${enc(s[2])}/builds/${s[4].toLowerCase()}`,
+      uuid: RE_UUID.test(id) ? id : '',
+      url: `https://mobalytics.gg/poe-2/profile/${enc(s[2])}/builds/${id}`,
     };
   }
   return null;
+}
+
+const RE_PV_UID = /^[A-Za-z0-9_-]{6,40}$/;
+const RE_PV_HASH = /^[A-Za-z0-9+/= _-]{20,60000}$/;
+
+// Class guides (/poe2/<class>/<ascendancy>/<guide>) and the site's own build planner (?uid= or ?hash=); news and boss guides have no build.
+function poevault(seg, url) {
+  if (seg[0] === 'poe2' && seg[1] === 'tools' && seg[2] === 'build-planner' && seg.length === 3) {
+    const uid = url?.searchParams.get('uid') || '';
+    // "+" in the hash may arrive as a space when the link was not encoded.
+    const hash = (url?.searchParams.get('hash') || '').replace(/ /g, '+');
+    if (RE_PV_UID.test(uid)) return { kind: 'poevault-planner', uid, hash: '', url: `https://www.poe-vault.com/poe2/tools/build-planner?uid=${uid}` };
+    if (RE_PV_HASH.test(hash)) return { kind: 'poevault-planner', uid: '', hash, url: 'https://www.poe-vault.com/poe2/tools/build-planner' };
+    return null;
+  }
+  if (seg[0] !== 'poe2' || seg.length !== 4 || !seg.slice(1).every((s) => RE_ID.test(s))) return null;
+  return { kind: 'poevault-guide', url: `https://www.poe-vault.com/poe2/${seg.slice(1).join('/')}` };
 }
 
 function poe2db(seg) {
@@ -183,6 +208,7 @@ const BY_HOST = {
   [HOSTS.maxroll]: maxroll,
   [HOSTS.maxrollPlanner]: maxrollPlanner,
   [HOSTS.mobalytics]: mobalytics,
+  [HOSTS.poevault]: poevault,
   [HOSTS.poe2db]: poe2db,
   [HOSTS.pastebin]: pastebin,
   [HOSTS.rentry]: rentry,
@@ -201,7 +227,7 @@ function classifyInput(input) {
   if (!url) return { error: RE_POB_CODE.test(compact) ? 'invalid' : 'unsupported' };
   const route = BY_HOST[bareHost(url.hostname)];
   const seg = segmentsOf(url);
-  const target = route && seg ? route(seg) : null;
+  const target = route && seg ? route(seg, url) : null;
   return target || { error: 'unsupported' };
 }
 

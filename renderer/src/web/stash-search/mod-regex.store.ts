@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import type { ModMode, RegexModData } from './mod-regex';
+import { mergeModData, type ModMode, type RegexModData } from './mod-regex';
 import type { SavedModSel } from '../background/models';
 
 export type ModKind = 'tablet' | 'relic' | 'base';
@@ -15,9 +15,11 @@ export interface ModSelection {
   // Tablets: uses remaining; bases: item level; 0 = off.
   minUses: number;
   minItemLevel: number;
+  // Bases: every equipment modifier can be picked, not only the class's.
+  allMods: boolean;
 }
 
-export const emptySelection = (cls = 'rings'): ModSelection => ({ cls, bases: [], attr: '', rarity: [], mods: {}, mode: 'any', minUses: 0, minItemLevel: 0 });
+export const emptySelection = (cls = 'rings', allMods = false): ModSelection => ({ cls, bases: [], attr: '', rarity: [], mods: {}, mode: 'any', minUses: 0, minItemLevel: 0, allMods });
 
 @Injectable({ providedIn: 'root' })
 export class ModRegexStore {
@@ -36,7 +38,7 @@ export class ModRegexStore {
   readonly openCreate = signal<ModKind | null>(null);
 
   openSaved(kind: ModKind, sel: SavedModSel, from: { id: string; name: string }): void {
-    this.selections.update((s) => ({ ...s, [kind]: { ...sel } }));
+    this.selections.update((s) => ({ ...s, [kind]: { ...emptySelection(sel.cls), ...sel, allMods: !!sel.allMods } }));
     this.fromSaved.set({ kind, ...from });
     this.justSavedId = null;
     this.openCreate.set(kind);
@@ -57,6 +59,15 @@ export class ModRegexStore {
     return hit ?? null;
   }
 
+  // Every class's data on top of `own`'s; null while any is loading or failed.
+  merged(own: string, ids: readonly string[]): RegexModData | null {
+    const list = ids.map((id) => this.data(id));
+    const first = this.data(own);
+    // A missing class would leave its lines out of the token check, so nothing is shown until all load.
+    if (!first || list.some((d) => !d)) return null;
+    return mergeModData(first, list as RegexModData[]);
+  }
+
   failed(id: string): boolean {
     return this.errors().has(id);
   }
@@ -67,6 +78,8 @@ export class ModRegexStore {
 
   private async load(id: string): Promise<void> {
     try {
+      // The id can come from an imported collection: only a plain file name is fetched.
+      if (!/^[a-z0-9_-]+$/i.test(id)) throw new Error('invalid id');
       const res = await fetch(`data/regex/${id}.json`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as RegexModData;
