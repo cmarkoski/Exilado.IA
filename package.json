@@ -1,6 +1,6 @@
 {
   "name": "exilado-ia",
-  "version": "0.8.5-asgard.1",
+  "version": "0.8.6-asgard.1",
   "scripts": {
     "ng": "ng",
     "content": "node dataParser/build-content.mjs",
