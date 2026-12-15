@@ -20,7 +20,8 @@ try {
   pt = read('trade-data-pt.json');
 } catch {
   console.log('Sem as listas do trade salvas pelo app (price-data). Abra uma checagem de preço em português no app e rode de novo.');
-  process.exit(1);
+  // GitHub CI has no app data: skipped there, a failure on the maintainer's PC.
+  process.exit(process.env.CI ? 0 : 1);
 }
 const names = JSON.parse(fs.readFileSync(path.join(root, 'renderer', 'public', 'data', 'names-pt.json'), 'utf8'));
 const dicts = {
@@ -45,7 +46,14 @@ const bare = (line) =>
     .replace(/\s\((rune|runa|implicit|enchant|crafted|fractured|desecrated|augmented)\)$/i, '')
     .trim();
 
-const SAME_TEXT = new Set(['Map contains an additional Essence']);
+const SAME_TEXT = new Set(['Map contains an additional Essence', 'Has 2 Charm Slot']);
+
+// The app passes the trade id: the implicit charm slot keeps its own Portuguese wording.
+{
+  const back = game.gameStat('Has 2 Charm Slot', 'implicit.stat_1416292992', g);
+  checked++;
+  if (back !== 'Tem 2 espaços de patuá') fail(`espaço de patuá com o id do trade voltou como "${back}"`);
+}
 
 const items = fs.readFileSync(path.join(root, 'scripts', 'fixtures', 'itens-pt.txt'), 'utf8').replace(/\r/g, '').split(/\n=====\n/);
 for (const raw of items) {
