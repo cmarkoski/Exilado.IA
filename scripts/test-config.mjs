@@ -365,13 +365,13 @@ const handlers = new Map();
 const calls = [];
 const electron = {
   app: { getPath: () => tmpRoot },
-  ipcMain: { handle: (name, fn) => handlers.set(name, fn) },
+  ipcMain: { handle: (name, fn) => handlers.set(name, fn), on: () => undefined },
   clipboard: { writeText: () => undefined },
   shell: { openPath: async () => '', openExternal: () => undefined, showItemInFolder: () => undefined },
 };
 const ipc = requireMain('app/ipc.cjs', {
   electron,
-  real: ['app/shared.cjs', 'app/lang.cjs'],
+  real: ['app/shared.cjs', 'app/lang.cjs', 'app/security.cjs'],
   stubs: { 'windowing/overlays.cjs': { overlayWindows: () => [] }, 'anoints/anoints-ipc.cjs': { staleStock: () => false } },
   calls,
 });

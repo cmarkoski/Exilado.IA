@@ -18,6 +18,7 @@ function load() {
       GetWindowTextW: user32.func('int __stdcall GetWindowTextW(void* hWnd, _Out_ uint16_t* buf, int max)'),
       SetForegroundWindow: user32.func('bool __stdcall SetForegroundWindow(void* hWnd)'),
       GetClipboardSequenceNumber: user32.func('uint32_t __stdcall GetClipboardSequenceNumber()'),
+      IsClipboardFormatAvailable: user32.func('bool __stdcall IsClipboardFormatAvailable(uint32_t format)'),
       GetAsyncKeyState: user32.func('int16_t __stdcall GetAsyncKeyState(int vKey)'),
       keybd_event: user32.func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t flags, uintptr_t extra)'),
       MapVirtualKeyW: user32.func('uint32_t __stdcall MapVirtualKeyW(uint32_t code, uint32_t mapType)'),
@@ -43,7 +44,9 @@ function load() {
     }
     // Hidden app windows (other desktops, suspended apps) still report as visible.
     try {
-      api.DwmGetWindowAttribute = koffi.load('dwmapi.dll').func('int32_t __stdcall DwmGetWindowAttribute(void* hWnd, uint32_t attr, _Out_ uint32_t* value, uint32_t size)');
+      const dwm = koffi.load('dwmapi.dll');
+      api.DwmGetWindowAttribute = dwm.func('int32_t __stdcall DwmGetWindowAttribute(void* hWnd, uint32_t attr, _Out_ uint32_t* value, uint32_t size)');
+      api.DwmSetWindowAttribute = dwm.func('int32_t __stdcall DwmSetWindowAttribute(intptr_t hWnd, uint32_t attr, _In_ int32_t* value, uint32_t size)');
     } catch (err) {
       console.warn('[win32] estado das janelas indisponível:', err.message);
     }
@@ -96,10 +99,14 @@ function setExtraTitle(text) {
 // Browser and chat windows whose title may name the game.
 const BROWSER_TITLE = /(google chrome|microsoft.{0,2}edge|mozilla firefox|brave|opera|vivaldi|chromium|\barc\b|youtube|twitch|discord|reddit|\bpáginas?\b|\bpages?\b)/i;
 
+// Explorer opened on the game folder (also named "Path of Exile 2") and text editors are never the game.
+const NOT_GAME_CLASS = /^(CabinetWClass|ExploreWClass|Notepad|Notepad\+\+|#32770)$/;
+
 function matchGame(className, title) {
   const t = String(title || '');
   const isPoeClass = className === 'POEWindowClass';
   if (isPoeClass && /path of exile 2/i.test(t)) return 'classe+título';
+  if (NOT_GAME_CLASS.test(String(className || ''))) return '';
   if (extraTitle && t.toLowerCase().includes(extraTitle) && !BROWSER_TITLE.test(t)) return 'título do jogador';
   // A browser tab with the game name in its title is not the game (the real title is short, no browser brand).
   if (/^path of exile 2\b/i.test(t.trim()) && t.length <= 60 && !BROWSER_TITLE.test(t)) return 'só título';
@@ -111,6 +118,9 @@ function matchGame(className, title) {
 // Standalone, Steam, Epic.
 const POE_EXE = /^pathofexile(_x64)?(steam|egs)?(_kg)?\.exe$/i;
 const exeCache = new Map();
+// Windows hands a closed process's id to the next one: a cached path older than this is asked again,
+// or another program could pass for the game after it closes.
+const EXE_CACHE_MS = 5000;
 
 // Last resort: opens the process once with PROCESS_QUERY_LIMITED_INFORMATION (no memory access) and closes it.
 function exePathOf(a, hwnd) {
@@ -120,7 +130,8 @@ function exePathOf(a, hwnd) {
   const pid = pidBuf[0];
   if (!pid) return '';
   const key = String(pid);
-  if (exeCache.has(key)) return exeCache.get(key);
+  const hit = exeCache.get(key);
+  if (hit && Date.now() - hit.at < EXE_CACHE_MS) return hit.out;
   let out = '';
   const h = a.OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION
   if (h) {
@@ -135,7 +146,7 @@ function exePathOf(a, hwnd) {
     }
   }
   if (exeCache.size > 200) exeCache.clear();
-  exeCache.set(key, out);
+  exeCache.set(key, { out, at: Date.now() });
   return out;
 }
 
@@ -294,33 +305,32 @@ function foregroundInfo() {
   }
 }
 
-// OMNIKEY: ONE Ctrl+Alt+C per key press, only with PoE2 in front.
+// The game copies the full item text (advanced mods included) with plain Ctrl+C, no Alt.
+// Ctrl is pressed only if not already down, and let go 10 ms later (the game was dropping an instant release).
+const CTRL_RELEASE_MS = 10;
+function tapCtrlC(a) {
+  const pressCtrl = !isKeyDown(0x11);
+  // Release scheduled first: a key call that throws must not leave Ctrl down in the game.
+  if (pressCtrl) setTimeout(() => kb(a, 0x11, 0x0002), CTRL_RELEASE_MS);
+  if (pressCtrl) kb(a, 0x11, 0);
+  kb(a, 0x43, 0);
+  kb(a, 0x43, 0x0002);
+  return pressCtrl;
+}
+
+// OMNIKEY: ONE Ctrl+C per key press, only with PoE2 in front.
 let copyBusy = false;
-function sendAdvancedCopy() {
+function sendItemCopy() {
   const a = load();
   if (!a) return false;
-  // A held key repeats the hotkey: ignored while the previous copy is still finishing (overlapping sequences leave Alt stuck).
+  // A held key repeats the hotkey: ignored while the previous copy is still finishing.
   if (copyBusy) return false;
   copyBusy = true;
   // Scheduled first: a key call that throws must not leave the omnikey locked until restart.
   setTimeout(() => {
     copyBusy = false;
   }, 260);
-  const VK_CONTROL = 0x11;
-  const VK_MENU = 0x12;
-  const VK_C = 0x43;
-  const KEYUP = 0x0002;
-  kb(a, VK_CONTROL, 0);
-  setTimeout(() => kb(a, VK_MENU, 0), 8);
-  setTimeout(() => kb(a, VK_C, 0), 16);
-  setTimeout(() => kb(a, VK_C, KEYUP), 28);
-  setTimeout(() => kb(a, VK_MENU, KEYUP), 48);
-  setTimeout(() => kb(a, VK_CONTROL, KEYUP), 58);
-  // Safety: if the player is not holding Ctrl/Alt, release again (does nothing if they were already up).
-  setTimeout(() => {
-    if (!isKeyDown(VK_MENU)) kb(a, VK_MENU, KEYUP);
-    if (!isKeyDown(VK_CONTROL)) kb(a, VK_CONTROL, KEYUP);
-  }, 110);
+  tapCtrlC(a);
   return true;
 }
 
@@ -338,7 +348,7 @@ function vkOf(token) {
   if (f && Number(f[1]) >= 1 && Number(f[1]) <= 24) return 0x70 + Number(f[1]) - 1;
   const num = /^num([0-9])$/.exec(low);
   if (num) return 0x60 + Number(num[1]);
-  const map = { space: 0x20, tab: 0x09, enter: 0x0d, return: 0x0d, backspace: 0x08, delete: 0x2e, insert: 0x2d, home: 0x24, end: 0x23, pageup: 0x21, pagedown: 0x22, up: 0x26, down: 0x28, left: 0x25, right: 0x27, capslock: 0x14 };
+  const map = { space: 0x20, tab: 0x09, enter: 0x0d, return: 0x0d, backspace: 0x08, delete: 0x2e, insert: 0x2d, home: 0x24, end: 0x23, pageup: 0x21, pagedown: 0x22, up: 0x26, down: 0x28, left: 0x25, right: 0x27, capslock: 0x14, escape: 0x1b, esc: 0x1b };
   const extra = { '=': 0xbb, plus: 0xbb, '-': 0xbd, minus: 0xbd, numadd: 0x6b, numsub: 0x6d };
   return map[low] || extra[low] || 0;
 }
@@ -351,37 +361,27 @@ function modifiersOf(accelerator) {
     .map((x) => (x === 'control' ? 'ctrl' : x));
 }
 
-// The game reads Ctrl/Alt when its frame runs, not when C arrives: pressed ones stay down as long as the omnikey's.
-const COPY_MODS_HOLD_MS = 50;
+const MOD_NAME = { 0x10: 'shift', 0x11: 'ctrl', 0x12: 'alt' };
 
-// Presses only the Ctrl/Alt not already held and releases only those. Held Ctrl/Alt are never released (the next press
-// would reach the game as "C"). A held Shift is lifted and never pressed back: it could stay stuck down after the player
-// lets go (hotkeys with Shift use copyItemAfterRelease).
-function copyItemForPrice(accelerator) {
+// keepMods (the hold-to-keep price check): only the letter is lifted and the player's Ctrl stays
+// down. Otherwise (locked price check) every key of the hotkey is lifted, Alt included, and a clean Ctrl+C is sent.
+// `report` gets the modifiers still down at the copy and whether Ctrl was pressed by the app (debug log).
+function copyItemForPrice(accelerator, keepMods, report) {
   const a = load();
   if (!a) return false;
-  const KEYUP = 0x0002;
-  const tokens = String(accelerator || '').split('+').map((x) => x.trim()).filter(Boolean);
-  for (const t of tokens) {
-    if (MOD_VK[t.toLowerCase()]) continue;
-    const vk = vkOf(t);
-    if (vk) kb(a, vk, KEYUP);
-  }
-  if (isKeyDown(VK_SHIFT)) kb(a, VK_SHIFT, KEYUP);
-  const need = [VK_CTRL, 0x12].filter((vk) => !isKeyDown(vk));
-  for (const vk of need) kb(a, vk, 0);
-  kb(a, 0x43, 0);
-  kb(a, 0x43, KEYUP);
-  if (need.length) setTimeout(() => {
-    for (const vk of [...need].reverse()) kb(a, vk, KEYUP);
-  }, COPY_MODS_HOLD_MS);
+  const vks = String(accelerator || '').split('+').map((x) => vkOf(x)).filter(Boolean);
+  const lift = keepMods ? vks.filter((vk) => !MOD_NAME[vk]) : [...vks].reverse();
+  for (const vk of lift) kb(a, vk, 0x0002);
+  const held = [VK_SHIFT, VK_CTRL, 0x12].filter((vk) => isKeyDown(vk)).map((vk) => MOD_NAME[vk]);
+  const pressedCtrl = tapCtrlC(a);
+  report?.({ held, pressedCtrl });
   return true;
 }
 
 // Hotkeys with Shift (Ctrl+Shift+C): while the chord is held the game did not copy. The copy waits until the player lets go
-// of the letter, then, like Exiled Exchange 2, lifts the hotkey's remaining keys and sends one clean Ctrl+Alt+C.
+// of the letter, then lifts the hotkey's remaining keys and sends one clean Ctrl+C.
 const RELEASE_POLL_MS = 10;
-// A copy still finishing (sendAdvancedCopy busy for 260 ms) is waited for, not dropped.
+// A copy still finishing (sendItemCopy busy for 260 ms) is waited for, not dropped.
 const BUSY_RETRY_MS = 400;
 let releaseWait = null;
 let releaseId = 0;
@@ -412,7 +412,7 @@ function copyItemAfterRelease(accelerator, onSent, canSend = () => true) {
     if (!canSend()) return cancelCopyAfterRelease();
     const a = load();
     for (const vk of [...mods].reverse()) if (isKeyDown(vk)) kb(a, vk, 0x0002);
-    if (sendAdvancedCopy()) {
+    if (sendItemCopy()) {
       cancelCopyAfterRelease();
       if (onSent) onSent();
     } else if (now - releasedAt > BUSY_RETRY_MS) cancelCopyAfterRelease();
@@ -480,6 +480,31 @@ function clipboardSequence() {
     return a.GetClipboardSequenceNumber();
   } catch {
     return null;
+  }
+}
+
+const DWMWA_TRANSITIONS_FORCEDISABLED = 3;
+
+// Windows fades windows in and out; the backdrop must just appear.
+function disableWindowTransitions(handle) {
+  const a = load();
+  if (!a || !a.DwmSetWindowAttribute || !handle) return false;
+  try {
+    const hwnd = handle.length >= 8 ? handle.readBigInt64LE(0) : BigInt(handle.readInt32LE(0));
+    return a.DwmSetWindowAttribute(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED, [1], 4) === 0;
+  } catch {
+    return false;
+  }
+}
+
+// CF_HDROP: files copied in Explorer, which Chromium's clipboard does not list.
+function clipboardHasFiles() {
+  const a = load();
+  if (!a) return false;
+  try {
+    return !!a.IsClipboardFormatAvailable(15);
+  } catch {
+    return false;
   }
 }
 
@@ -633,4 +658,6 @@ function gameWindowBelow(handle) {
   return null;
 }
 
-module.exports = { runningGameFolder, copyItemAfterRelease, cancelCopyAfterRelease, sameWindow, gameWindowBelow, gameClientRect, windowZOrder, watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, foregroundGameElevated, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, keyRepeatDelayMs, vkOf, sendKeyTap, sendCtrlTap };
+module.exports = { runningGameFolder, copyItemAfterRelease, cancelCopyAfterRelease, sameWindow, gameWindowBelow, gameClientRect, windowZOrder, watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, foregroundGameElevated, gameWindowExists, sendItemCopy, clipboardSequence,
+  clipboardHasFiles,
+  disableWindowTransitions, sendChatPaste, isKeyDown, keyRepeatDelayMs, vkOf, sendKeyTap, sendCtrlTap };

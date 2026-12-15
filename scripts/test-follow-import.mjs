@@ -847,6 +847,24 @@ same(
     'no-pob',
     'PoE Vault: guia sem PoB e sem planner',
   );
+  // Planner since 1.0: the gem itself (id or { id, level }) in the slot, no gem lists needed.
+  const plan2 = { ...plan, ver: '1.0.0.2', vs: [{ ...plan.vs[0], s: [{ name: 'Act 1', slots: [[{ id: 'Metadata/Items/Gems/SkillGemIceNova', level: 20 }, 'Metadata/Items/Gems/SupportGemControlledDestruction']] }] }] };
+  const hash2 = zlib.brotliCompressSync(Buffer.from(JSON.stringify(plan2))).toString('base64');
+  const b2 = await vault.importPoeVaultPlanner(
+    { uid: 'sW0ZEVAnKS3r', hash: '', url: 'https://www.poe-vault.com/poe2/tools/build-planner?uid=sW0ZEVAnKS3r' },
+    {},
+    { pageCapture: async (_site, _url, o) => o.pick({ hash: hash2, gems: {} }) },
+  );
+  same(
+    b2.stages[0].groups[0].gems.map((g) => [g.gameId, g.support, g.level]),
+    [['Metadata/Items/Gems/SkillGemIceNova', false, 20], ['Metadata/Items/Gems/SupportGemControlledDestruction', true, null]],
+    'PoE Vault: planner da 1.0 com a gema no lugar do número',
+  );
+  same(
+    await codeOf(() => vault.importPoeVaultPlanner({ uid: 'sW0ZEVAnKS3r', hash: '', url: '' }, {}, { pageCapture: async (_s, _u, o) => o.pick({ hash, gems: {} }) })),
+    'network',
+    'PoE Vault: plano antigo sem as listas de gemas não importa sem gemas',
+  );
 }
 // Public pages carry the build under userGeneratedDocumentBySlug (PAGE_STATE_JS maps each query to state.data).
 const pageShape = (f) =>
@@ -990,8 +1008,8 @@ try {
     'arquivo editado à mão é limpo',
   );
   ok(!store.saveBuild({ ...saved, id: '../fora' }), 'não salva com id inválido');
-  const huge = store.cleanBuild({ ...saved, notes: 'x'.repeat(50000), stages: Array.from({ length: 100 }, () => saved.stages[0]) });
-  same([huge.notes.length, huge.stages.length], [8000, 60], 'build enorme é cortada no limite');
+  const huge = store.cleanBuild({ ...saved, notes: 'x'.repeat(50000), stages: Array.from({ length: 250 }, () => saved.stages[0]) });
+  same([huge.notes.length, huge.stages.length], [8000, 200], 'build enorme é cortada no limite');
   const skippedBack = store.cleanBuild(store.withStageSkip(saved, saved.stages[0].id, true));
   same([skippedBack.stages[0].skipped, store.cleanBuild(saved).stages[0].skipped], [true, false], 'etapa pulada fica guardada');
   for (const f of ['quebrada', 'antiga', 'editada']) store.removeBuild(f);

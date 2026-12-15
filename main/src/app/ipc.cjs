@@ -3,6 +3,7 @@ const path = require('node:path');
 const { app, ipcMain, clipboard, shell } = require('electron');
 const fs = require('node:fs');
 const shared = require('./shared.cjs');
+const { sanitizeConfig } = require('./security.cjs');
 const { tr } = require('./lang.cjs');
 const { itemLogFile } = require('./item-log.cjs');
 const { applyZoom, hudSize, appZoom } = require('../windowing/zoom.cjs');
@@ -43,9 +44,11 @@ function exportsDir() {
 
 function registerAppIpc() {
   ipcMain.handle('config:get', () => shared.config);
-  ipcMain.handle('config:set', (e, next) => {
+  ipcMain.handle('config:set', (e, raw) => {
     const prev = shared.config;
-    if (!next || typeof next !== 'object' || Array.isArray(next)) return false;
+    // Fields the main process acts on (log file, OBS key, PoB folder) are checked before saving.
+    const next = sanitizeConfig(raw, prev);
+    if (!next) return false;
     // The HUD position is saved by the main process on drag end; the UI's copy must not restore the old one.
     if (prev?.hud?.pos && next.hud && typeof next.hud === 'object') {
       next.hud = { ...next.hud, pos: prev.hud.pos, posH: prev.hud.posH, posW: prev.hud.posW, posV: prev.hud.posV };
@@ -124,6 +127,9 @@ function registerAppIpc() {
   ipcMain.handle('state:get', () => shared.stateStore.read());
   ipcMain.handle('state:set', (_e, data) => {
     return shared.stateStore.write(data);
+  });
+  ipcMain.on('env:key-capture', (e, on) => {
+    if (e.sender === shared.mainWin?.webContents) shared.keyCapture = on === true;
   });
   ipcMain.handle('clipboard:write', async (_e, text) => {
     await clipboard.writeText(String(text ?? ''));

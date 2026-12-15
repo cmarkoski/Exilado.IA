@@ -1,12 +1,13 @@
 'use strict';
 const { globalShortcut } = require('electron');
-const { foregroundInfo, sendAdvancedCopy, isKeyDown, keyRepeatDelayMs, vkOf } = require('../app/win32.cjs');
+const { foregroundInfo, sendItemCopy, isKeyDown, keyRepeatDelayMs, vkOf } = require('../app/win32.cjs');
 const { createPressGuard } = require('./one-press.cjs');
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const chat = require('./chat.cjs');
 const escapeKey = require('./escape-key.cjs');
 const gameFocus = require('./game-focus.cjs');
+const { guideHoldKey, openGuideKey } = require('./guide-keys.cjs');
 const macroMenu = require('../windowing/macro-menu.cjs');
 const overlays = require('../windowing/overlays.cjs');
 const compareWindow = require('../windowing/compare-window.cjs');
@@ -32,17 +33,28 @@ const followWindow = require('../windowing/follow-window.cjs');
 // --- slot: live ---
 const liveWindow = require('../windowing/live-window.cjs');
 
-const OPEN_GUIDE_KEY = 'Shift+Space';
-
 // Windows repeats a held hotkey: each one runs once per press (ESC has its own hold logic).
 const pressGuard = createPressGuard({ isKeyDown, vkOf, repeatDelayMs: keyRepeatDelayMs });
 
-// Keys the app sends to the game itself: as a hotkey they would trigger it again on every copy or paste.
+// Keys the app sends to the game, and the game's own copy keys: as a hotkey they would trigger on every copy or paste.
 const SENT_KEYS = new Set(['ctrl+alt+c', 'ctrl+c', 'ctrl+v', 'ctrl+f', 'ctrl+a']);
+
+// Windows registers a symbol key by its place on a US keyboard: on other layouts (ABNT2: ') the hotkey never fires.
+// Only = and - sit in the same place. Kept in step with isLayoutKey (renderer ui/key-label.ts).
+function isLayoutKey(accel) {
+  const s = String(accel || '');
+  const key = s === '+' || s.endsWith('++') ? '+' : s.split('+').pop() || '';
+  return key.length === 1 && !/^[A-Za-z0-9=-]$/.test(key);
+}
 
 function tryRegister(accel, fn) {
   if (SENT_KEYS.has(String(accel).toLowerCase().replace(/\s+/g, ''))) {
     dlog('atalho ignorado (tecla que o app manda ao jogo)', { key: accel });
+    return false;
+  }
+  if (isLayoutKey(accel)) {
+    dlog('atalho NÃO registrado (símbolo muda de lugar em cada teclado)', { key: accel });
+    shared.hotkeyConflicts.add(accel);
     return false;
   }
   try {
@@ -89,11 +101,15 @@ function registerHotkeys() {
   const bindHeld = (accel, onDown, onUp) => (accel ? tryRegister(accel, pressGuard.whileHeld(accel, onDown, onUp)) : false);
   bindFn(hk.hideout, () => chat.sendChatCommand('/hideout', hk.hideout).catch((err) => dlog('hideout: erro', { msg: err.message })));
   if (shared.config?.window?.escMenu !== false) {
-    // ESC tells a tap from a hold by itself, so it skips the press guard.
-    tryRegister('Escape', escapeKey.onEscHotkey);
-    // A player key already set to Shift+Space is not a conflict to warn about.
-    const ownKeys = Object.values(hk).map((k) => String(k || '').toLowerCase());
-    if (!ownKeys.includes(OPEN_GUIDE_KEY.toLowerCase())) bindFn(OPEN_GUIDE_KEY, escapeKey.onOpenHotkey);
+    // The hold key tells a tap from a hold by itself, so it skips the press guard.
+    const holdKey = guideHoldKey();
+    if (holdKey) tryRegister(holdKey, escapeKey.onEscHotkey);
+    // Old configs may give the open key to another action too: that one wins, with no conflict warning.
+    const openKey = openGuideKey();
+    const others = Object.entries(hk)
+      .filter(([k]) => k !== 'openGuide' && k !== 'guideHold')
+      .map(([, v]) => String(v || '').toLowerCase());
+    if (openKey && openKey.toLowerCase() !== holdKey.toLowerCase() && !others.includes(openKey.toLowerCase())) bindFn(openKey, escapeKey.onOpenHotkey);
   }
   // Logged, so "pressed and nothing opened" can be explained.
   bindFn(hk.macroMenu, () => {
@@ -138,12 +154,12 @@ function registerHotkeys() {
   const omnikey = hk.omnikey ?? 'Capslock';
   if (omnikey && shared.config?.itemInfo?.omnikey !== false) {
     const ok = bindFn(omnikey, () => {
-      // One player key = one Ctrl+Alt+C, only with PoE2 in front.
+      // One player key = one Ctrl+C, only with PoE2 in front.
       const fg = foregroundInfo();
       dlog('omnikey', { poeFocused: fg.poeFocused, cls: fg.className });
       if (!fg.poeFocused) return;
       shared.forceShowUntil = Date.now() + 1500;
-      sendAdvancedCopy();
+      sendItemCopy();
     });
     dlog('omnikey registrada', { key: omnikey, ok });
   }
