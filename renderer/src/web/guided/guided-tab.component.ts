@@ -12,7 +12,7 @@ export const GUIDED_CLASSES = [
   'One Hand Maces', 'Two Hand Maces', 'One Hand Swords', 'Two Hand Swords', 'One Hand Axes', 'Two Hand Axes', 'Daggers', 'Claws',
 ];
 
-// Aba Ferramentas › Craft guiado: metas por tipo de peça e contador das sessões.
+// Aba Itens › Craft guiado: metas por tipo de peça e contador das sessões.
 @Component({
   selector: 'app-guided-tab',
   imports: [FormsModule, TPipe],
