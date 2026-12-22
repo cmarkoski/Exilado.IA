@@ -1,5 +1,6 @@
 <div class="card tiles-card">
   <app-guided-card />
+  <app-item-tiers />
   <nav class="tiles" (mouseenter)="state.interactive(true)" (mouseleave)="state.interactive(false)">
     @for (t of tiles(); track t.id) {
       <button class="tile" [disabled]="!t.enabled" (click)="openTile(t.id)">

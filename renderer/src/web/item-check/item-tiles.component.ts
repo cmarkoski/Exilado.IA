@@ -7,11 +7,12 @@ import { GuidedCardComponent } from '../guided/guided-card.component';
 import { IconComponent } from '../ui/icon.component';
 import { ItemInfoState } from './item-info.state';
 import { ItemLangService } from './item-lang.service';
+import { ItemTiersComponent } from './item-tiers.component';
 
 @Component({
   selector: 'app-item-tiles',
   host: { style: 'display: contents' },
-  imports: [IconComponent, GuidedCardComponent],
+  imports: [IconComponent, GuidedCardComponent, ItemTiersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './item-tiles.component.html',
   styleUrls: ['./shared.scss', './item-tiles.component.scss'],
