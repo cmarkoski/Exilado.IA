@@ -122,6 +122,10 @@
   }
 }
 
+.start-all {
+  margin-left: auto;
+}
+
 // One search, as a small panel.
 .srch {
   display: flex;
@@ -482,4 +486,18 @@ p.small {
     width: 22px;
     height: 22px;
   }
+}
+
+// Item box on hover (top layer, so no panel covers it).
+.tip-pop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  width: max-content;
+  max-width: min(30rem, calc(100vw - 16px));
+  pointer-events: none;
 }

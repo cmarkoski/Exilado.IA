@@ -40,7 +40,7 @@ export const HELP_EN: HelpSection[] = [
       { t: 'h', text: 'Open the app during a run' },
       {
         t: 'p',
-        text: 'With the game in focus, **hold** [[hk:guideHold]]. The Guide shows up on top of the game without pausing it. A quick tap on the key still works normally in the game. If you prefer a key you just press, pick one in **Open the Guide**, under **Help → Start**. Clicking back on the game hides the Guide.',
+        text: 'With the game in focus, **hold** [[hk:guideHold]]. The Guide shows up on top of the game without pausing it. A quick tap on the key still works normally in the game. If you prefer a key you just press, pick one in **Open the Guide**, under **Start here → Start**. Clicking back on the game hides the Guide.',
       },
       { t: 'h', text: 'Closing and updating' },
       {
@@ -120,23 +120,22 @@ export const HELP_EN: HelpSection[] = [
         text: 'To use a search, copy the generated Regex, open the vendor or the stash in the game and press [[k:Ctrl+F]] followed by [[k:Ctrl+V]]. The character counter helps you stay within the game limit of 250 characters.',
       },
       { t: 'h', text: 'Vendor' },
-      { t: 'p', text: 'The tool is split into three sections:' },
+      { t: 'p', text: 'The categories sit at the top (Vendor, Maps, Tablets, Relics and Item bases), with two screens beside them:' },
       {
         t: 'list',
         items: [
-          '**Create**: build your own searches by picking the gear and modifiers you want to find. You can copy, save or add the search to your favorites.',
-          '**Library**: ready-made searches that make the campaign easier, such as boots with movement speed and key modifiers for each weapon type. You can also adjust them to fit your build.',
-          '**Saved**: all the searches you created or saved. Here you can edit, copy, delete or add a search to the quick menu ([[hk:regexMenu]]). You can also import and export your searches.',
+          '**Create search**: pick what you want to find. The **Your search** panel shows what you marked, the ready Regex and the buttons to copy and save.',
+          '**My searches**: all your searches in one place, with **Copy**, **Trade** and **Edit**. The star adds the search to the quick menu ([[hk:regexMenu]]). Below are the vendor **Ready-made searches** for the campaign.',
         ],
       },
       { t: 'h', text: 'Tablets, Relics and Item bases' },
       {
         t: 'p',
-        text: 'Besides campaign gear, you can also create searches made for Tablets, Relics and item bases.',
+        text: 'Pick the type, the rarity and the modifiers. One click marks **Want**, the second marks **Don\'t want** and the third clears it. In **Must have** you choose whether the item needs all, at least some or any of the modifiers.',
       },
       {
         t: 'p',
-        text: 'Pick the item type, the rarity and the modifiers you want to find. These searches are useful both to organize your stash and to spot interesting items for your farming or crafting strategy.',
+        text: 'The same search works for the stash and for trade: **Copy regex** takes it to the game and **Open on Trade** opens the site with the same choices.',
       },
       { t: 'h', text: 'Quick menu' },
       {
@@ -249,24 +248,25 @@ export const HELP_EN: HelpSection[] = [
     blocks: [
       {
         t: 'p',
-        text: 'To work, it uses Path of Building 2 installed on your computer. You only need to import your build once.',
+        text: 'To work, it uses Path of Building 2 installed on your computer. Paste your character code once and update it when it changes.',
       },
       { t: 'h', text: 'How to use it' },
       {
         t: 'steps',
         items: [
           'Install Path of Building 2. Guia do Exilado finds it on its own; if it does not, point to the folder in **Settings → Integrations**.',
-          'In **My builds**, import your build from the Path of Building file, from the build code or from a pobb.in link. Before that, select your main damage skill in Path of Building.',
+          'In Path of Building 2, import your character and select your main damage skill. Then paste the code in the **Upgrader** (a pobb.in link or the file also works).',
           'In the game, hover over an item and press [[hk:pobCompare]]. A card shows a score and what gets better or worse.',
         ],
       },
       { t: 'demo', demo: 'upgrader', caption: 'Card for a bow with the "Pathfinder ice shot" build.' },
-      { t: 'p', text: 'Inside the app, the tool has two more sections:' },
+      { t: 'p', text: 'Inside the app, the tool has three tabs:' },
       {
         t: 'list',
         items: [
+          '**Gear**: shows your character stats and what it is wearing. Click the item you want to improve.',
           '**Compare item**: shows the full comparison, line by line, between the new item and the one you are using.',
-          '**Find upgrades**: looks on the trade site for items that improve your build and shows the score of each one.',
+          '**Find upgrades**: looks on the trade site for items that improve your character and shows the score of each one.',
         ],
       },
       { t: 'h', text: 'Reading the score' },
@@ -274,8 +274,14 @@ export const HELP_EN: HelpSection[] = [
         t: 'p',
         text: 'A score of **50** means the item is the same as the one you are already using. Above 50 it is better; below, it is worse. If the item drops a resistance below the cap or you lack mana, level or attributes to use it, the card warns you, even with a high score.',
       },
-      { t: 'tip', text: '**Tip:** the Upgrader build is the same as the **My build** tab. In the top bar you can switch builds (the new one becomes your build) and choose whether to rate the item for **Map** or **Boss**.' },
+      { t: 'h', text: 'My character' },
+      {
+        t: 'p',
+        text: 'The Upgrader always compares with **your character**. Import it in Path of Building 2, copy the code and paste it in the **Upgrader** or in **My character**: it is the same in both. Paste it again when you level up or change an item.',
+      },
+      { t: 'tip', text: '**Tip:** the **My character** screen also shows what is missing to reach the current stage of the build you follow. In the Upgrader top bar you choose whether to rate the item for **Map** or **Boss**.' },
       { t: 'goto', label: 'Open the Upgrader', route: '/upgrader' },
+      { t: 'goto', label: 'Open My character', route: '/meu-personagem' },
     ],
   },
   {
@@ -300,7 +306,7 @@ export const HELP_EN: HelpSection[] = [
       {
         t: 'list',
         items: [
-          '**Estimated value**: for rare items, a price range based on the cheapest similar listings.',
+          '**Estimated value**: a price range based on the cheapest similar listings, with how much you can trust it.',
           '**Listings**: price, item level, seller and how long the item has been listed. The eye icon shows the listed item.',
           '**Whisper**: sends the ready-made message to the seller with one click.',
           '**Currency**: current poe.ninja price, value of the whole stack and price per unit.',
@@ -394,7 +400,7 @@ export const HELP_EN: HelpSection[] = [
     icon: 'book',
     title: 'Guides and Builds',
     short: 'Guides, builds and your build.',
-    intro: 'In the Guides tab you find short texts to read inside the app, in the Builds tab, a library of builds from content creators, and in the My build tab, your build.',
+    intro: 'In the Guides tab you find short texts to read inside the app, in the Builds tab, a library of builds from content creators, and in the Guide build tab, the build you follow.',
     blocks: [
       { t: 'h', text: 'Guides' },
       {
@@ -409,14 +415,14 @@ export const HELP_EN: HelpSection[] = [
       { t: 'h', text: 'Follow a build' },
       {
         t: 'p',
-        text: 'Click **Follow** on a library build, or paste a Path of Building code or a link (pobb.in, poe.ninja, Maxroll, Mobalytics) in the **My build** tab. The app splits the build into the stages the creator set and shows the gems, items, tree and notes of each one. In game, [[hk:followBuild]] shows the stage of your level. A build from a poe.ninja character has an **Update** button: when the build changes there, one click brings the new version.',
+        text: 'Click **Follow** on a library build, or paste a Path of Building code or a link (pobb.in, poe.ninja, Maxroll, Mobalytics) in the **Guide build** tab. The app splits the build into the stages the creator set and shows the gems, items, tree and notes of each one. In game, [[hk:followBuild]] shows the stage of your level. A build from a poe.ninja character has an **Update** button: when the build changes there, one click brings the new version.',
       },
       {
         t: 'tip',
-        text: '**One build:** your build is the same one the Upgrader, the gems and the tree ([[hk:passiveTree]]) use. If it has no Path of Building (Maxroll and most of Mobalytics), the Upgrader has no build.',
+        text: '**Guide build and My character:** the build you follow shows in the gems and the tree ([[hk:passiveTree]]). The Upgrader uses only **your character**.',
       },
       { t: 'goto', label: 'Open the Guides', route: '/guias' },
-      { t: 'goto', label: 'Open My build', route: '/minha-build' },
+      { t: 'goto', label: 'Open Guide build', route: '/minha-build' },
     ],
   },
   {
@@ -424,7 +430,7 @@ export const HELP_EN: HelpSection[] = [
     icon: 'shield',
     title: 'Castles',
     short: "The league's faction war.",
-    intro: 'In the Conquerors of Wraeclast league, the Ezomyte, Maraketh and Karui factions fight over the castles of the atlas. The **Castles** button shows up in the top corner, next to Settings, while the war is on.',
+    intro: 'In the Conquerors of Wraeclast league, the Ezomyte, Maraketh and Karui factions fight over the castles of the atlas. The **Castles** button shows up in the side menu while the war is on.',
     blocks: [
       {
         t: 'list',
@@ -450,7 +456,7 @@ export const HELP_EN: HelpSection[] = [
     icon: 'sliders',
     title: 'Tools',
     short: 'Small everyday tools.',
-    intro: 'Smaller features that help with everyday play. They live in the top bar groups: Craft and Instill in **Items**; Economy and Live search in **Market**; Macros, Alarms and Notes in **Utilities**.',
+    intro: 'Smaller features that help with everyday play. They live in the side menu: Craft and Instill in **Items**; Economy and Live search in **Market**; Macros, Alarms and Notes in **Tools**.',
     blocks: [
       { t: 'h', text: 'Macros' },
       {
@@ -517,7 +523,7 @@ export const HELP_EN: HelpSection[] = [
         items: [
           {
             q: 'The hotkeys do nothing',
-            a: 'The hotkeys only work with the game open on screen. If a red **!** shows at the top of the app, the game is running as administrator: open the game normally or open the Guide as administrator too. If another program uses the same key, change it in **Help → Start**.',
+            a: 'The hotkeys only work with the game open on screen. If a red **!** shows at the top of the app, the game is running as administrator: open the game normally or open the Guide as administrator too. If another program uses the same key, change it in **Start here → Start**.',
           },
           { q: 'The panels do not show on top of the game', a: 'Set the game to **windowed** or **borderless fullscreen**. In regular fullscreen, Windows does not let anything show on top.' },
           {
