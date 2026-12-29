@@ -2,6 +2,9 @@ import type { StepKind } from '../../../../ipc/models';
 
 export type * from '../../../../ipc/models';
 
+// My character's fixed entry in config.pob.profiles.
+export const CHARACTER_PROFILE_ID = 'character';
+
 export interface AreaInfo {
   id: string;
   act: number;
@@ -19,7 +22,18 @@ export interface QuestReward {
   from?: string;
 }
 
-export type GuideOptional = string | { text: string; en?: string; items?: string; reward?: QuestReward; /** Own area: when entering it, the HUD shows this optional instead of the main one. */ area?: string };
+export type GuideOptional =
+  | string
+  | {
+      text: string;
+      en?: string;
+      items?: string;
+      reward?: QuestReward;
+      /** Own area: when entering it, the HUD shows this optional instead of the main one. */
+      area?: string;
+      /** Lightest guide style that still shows it; missing = Complete only. */
+      style?: 'basic' | 'rush';
+    };
 
 interface GuideStep {
   id: string;
@@ -31,6 +45,8 @@ interface GuideStep {
   optionals?: GuideOptional[];
   rewards?: QuestReward[];
   tags?: StepTag[];
+  // Dead-end area the player can walk past: its permanent bonus only counts as done at the end of the act.
+  side?: boolean;
 }
 
 interface GuideAct {

@@ -7,6 +7,7 @@ import { CraftHistoryComponent } from './craft-history.component';
 import { CraftItemComponent } from './craft-item.component';
 import { CraftMaterialsComponent } from './craft-materials.component';
 import { CraftPoolComponent } from './craft-pool.component';
+import { CraftPriceComponent } from './craft-price.component';
 import { CraftSetupComponent } from './craft-setup.component';
 import { CraftSpendingComponent } from './craft-spending.component';
 import type { Material, Omen } from './craft-types';
@@ -14,7 +15,7 @@ import { CraftState, DEFAULT_SLUG } from './craft.state';
 
 @Component({
   selector: 'app-craft',
-  imports: [TPipe, IconComponent, CraftMaterialsComponent, CraftSetupComponent, CraftItemComponent, CraftPoolComponent, CraftSpendingComponent, CraftHistoryComponent],
+  imports: [TPipe, IconComponent, CraftMaterialsComponent, CraftSetupComponent, CraftItemComponent, CraftPoolComponent, CraftSpendingComponent, CraftHistoryComponent, CraftPriceComponent],
   providers: [CraftState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './craft.component.html',
@@ -42,7 +43,6 @@ export class CraftComponent implements OnInit {
       const item = this.state.item();
       const session = {
         slug: this.state.slug(),
-        baseName: this.state.baseName(),
         ilvl: this.state.ilvl(),
         item,
         history: this.state.history(),
@@ -66,10 +66,9 @@ export class CraftComponent implements OnInit {
     if (s?.item) {
       this.state.loading.set(true);
       try {
-        const d = await this.cd.loadClass(s.slug);
+        const d = await this.state.loadClass(s.slug);
         this.state.slug.set(s.slug);
-        this.state.data.set(d);
-        this.state.baseName.set(s.baseName);
+        this.state.classData.set(d);
         this.state.ilvl.set(s.ilvl);
         this.state.item.set(s.item);
         this.state.history.set(s.history);
@@ -98,10 +97,6 @@ export class CraftComponent implements OnInit {
 
   protected omenDesc(o: Omen): string {
     return this.state.omenDesc(o);
-  }
-
-  protected priceOf(name: string): string {
-    return this.state.priceOf(name);
   }
 
   protected firstUnrevealedUi(): boolean {
@@ -155,9 +150,14 @@ export class CraftComponent implements OnInit {
     } else if (ev.key === 'Escape' && this.state.sel()) {
       ev.preventDefault();
       this.state.cancel();
-    } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !(ev.target instanceof HTMLInputElement)) {
+    } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !isTextField(ev.target)) {
       ev.preventDefault();
       this.state.undo();
     }
   }
+}
+
+// Text fields keep their own undo.
+function isTextField(t: EventTarget | null): boolean {
+  return t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLElement && t.isContentEditable);
 }

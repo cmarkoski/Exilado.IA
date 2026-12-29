@@ -4,6 +4,7 @@ const { clipboard } = require('electron');
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const clipboardWatch = require('./clipboard-watch.cjs');
+const { readContents, writeContents, isEmpty } = require('./clip-content.cjs');
 
 // Long enough for a game hitch: a Ctrl+V queued after the restore would paste (and send) the player's old clipboard.
 const RESTORE_MS = 1500;
@@ -17,24 +18,27 @@ function cancelClipRestore() {
 
 // A format Electron cannot read is simply not kept and never blocks the message.
 async function saveClipboard() {
-  const text = await clipboardWatch.readClipboardText();
-  if (text) return { text, items: null };
   try {
-    const items = typeof clipboard.read === 'function' ? await clipboard.read() : null;
-    return { text: '', items: Array.isArray(items) && items.length ? items : null };
+    return (await readContents()).contents;
   } catch (err) {
     dlog('chat: clipboard not saved', { msg: err.message });
-    return { text: '', items: null };
+    return {};
   }
 }
 
+// Noted as our own: an old item put back here is not the one a price check is waiting for.
 async function restoreClipboard(saved) {
+  const writing = writeContents(saved).then(async () => ({ seq: clipboardSequence(), text: (await saved['text/plain']?.text?.()) ?? '' }));
   try {
-    if (saved.items) await clipboard.write(saved.items);
-    else await clipboard.writeText(saved.text);
+    await clipboardWatch.noteOwnWrite(writing);
   } catch (err) {
     dlog('chat: clipboard not restored', { msg: err.message });
   }
+}
+
+// What the player had copied, when `text` on the clipboard is a message of ours still waiting to be swapped back.
+function savedUnder(text) {
+  return clipRestore?.text === text ? clipRestore.saved : null;
 }
 
 let sending = Promise.resolve();
@@ -47,12 +51,14 @@ function sendChatCommand(command, heldAccelerator = '') {
 
 async function sendOne(command, heldAccelerator) {
   // One key = one message: only the first line counts (a line break in the text would send more than one message).
-  const text = String(command || '').split(/\r?\n/)[0].trim().slice(0, 256);
+  const text = String(command || '').split(/[\r\n\v\f\u0085\u2028\u2029]/)[0].trim().slice(0, 256);
   if (!text || !foregroundInfo().poeFocused) return false;
   shared.suppressClipUntil = Date.now() + RESTORE_MS + 1000;
-  // A second message right after another: the clipboard still holds the first one, so keep what was saved before it.
-  const saved = clipRestore ? clipRestore.saved : await saveClipboard();
+  // A second message right after another: while the clipboard still holds the first one, keep what was saved before it.
+  const last = clipRestore;
   cancelClipRestore();
+  const copied = last && (await clipboardWatch.readClipboardText().catch(() => last.text)) !== last.text;
+  const saved = last && !copied ? last.saved : await saveClipboard();
   await clipboard.writeText(text);
   const ourSeq = clipboardSequence();
   // The clipboard calls above can take a moment: if the game lost focus meanwhile, nothing is typed elsewhere.
@@ -68,12 +74,12 @@ async function sendOne(command, heldAccelerator) {
   dlog('chat macro', { command: text.startsWith('@') ? 'whisper' : text.split(' ')[0] });
   const timer = setTimeout(async () => {
     clipRestore = null;
-    if (!saved.text && !saved.items) return;
+    if (isEmpty(saved)) return;
     const changed = ourSeq !== null ? clipboardSequence() !== ourSeq : (await clipboardWatch.readClipboardText()) !== text;
     if (!changed) await restoreClipboard(saved);
   }, RESTORE_MS);
-  clipRestore = { saved, timer };
+  clipRestore = { saved, timer, text };
   return true;
 }
 
-Object.assign(exports, { sendChatCommand, cancelClipRestore });
+Object.assign(exports, { sendChatCommand, cancelClipRestore, savedUnder });

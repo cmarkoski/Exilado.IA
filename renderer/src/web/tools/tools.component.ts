@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, type RouterStateSnapshot } from '@angular/router';
 import { CraftDataService } from '../craft/craft-data.service';
-import { ToolsService } from './tools.service';
 import { MacrosComponent } from '../macros/macros.component';
 import { AlarmsComponent } from '../alarms/alarms.component';
 import { CraftComponent } from '../craft/craft.component';
@@ -13,23 +12,19 @@ import { AnointsComponent } from '../anoints/anoints.component';
 import { LiveSearchComponent } from '../live-search/live-search.component';
 // Exilado.IA: craft guiado
 import { GuidedTabComponent } from '../guided/guided-tab.component';
-
-// --- slot: anoints --- (add 'anoints' to Tab and TAB_IDS)
-type Tab = 'alarm' | 'notes' | 'macros' | 'craft' | 'guided' | 'anoints' | 'live';
-const TAB_IDS: Tab[] = ['macros', 'guided', 'craft', 'anoints', 'live', 'alarm', 'notes'];
+import { ClassWheelComponent } from '../class-wheel/class-wheel.component';
+import { type Tab, staysOnMacros, tabOf } from './tool-tabs';
 
 @Component({
   selector: 'app-tools',
-  imports: [AlarmsComponent, CraftComponent, NotesComponent, MacrosComponent, AnointsComponent, LiveSearchComponent, GuidedTabComponent],
+  imports: [AlarmsComponent, CraftComponent, NotesComponent, MacrosComponent, AnointsComponent, LiveSearchComponent, ClassWheelComponent, GuidedTabComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',
 })
 export class ToolsComponent {
-  // Injected here too so the alarms show on the tab card.
-  protected tools = inject(ToolsService);
-
   protected readonly tab = signal<Tab>('macros');
+  private readonly macros = viewChild(MacrosComponent);
 
   constructor() {
     const router = inject(Router);
@@ -45,8 +40,12 @@ export class ToolsComponent {
           void router.navigate(['/upgrader'], { queryParams: sub ? { sub } : {}, replaceUrl: true });
           return;
         }
-        // No ?tab= is Macros, the same screen the top bar marks.
-        this.tab.set(t && TAB_IDS.includes(t as Tab) ? (t as Tab) : 'macros');
+        this.tab.set(tabOf(t));
       });
+  }
+
+  // An edited macro is only lost if the player agrees; staying on Macros asks nothing.
+  mayLeave(next: RouterStateSnapshot): boolean {
+    return staysOnMacros(next.url, next.root.queryParamMap.get('tab')) || (this.macros()?.mayLeave() ?? true);
   }
 }

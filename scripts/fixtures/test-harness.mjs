@@ -54,13 +54,18 @@ input.required = () => signal(undefined);
 const ANGULAR_CORE = {
   signal,
   computed: (fn) => () => fn(),
+  linkedSignal: (fn) => signal(fn()),
   inject: (token) => {
     if (!injected.has(token)) throw new Error('harness: nothing provided for ' + (token?.name ?? token));
     return injected.get(token);
   },
   input,
   output: () => ({ emit: () => undefined }),
-  effect: () => undefined,
+  effect: () => ({ destroy: () => undefined }),
+  untracked: (fn) => fn(),
+  viewChild: () => () => undefined,
+  DestroyRef: class DestroyRef {},
+  ElementRef: class ElementRef {},
   Injectable: () => () => undefined,
   Component: () => () => undefined,
   ChangeDetectionStrategy: { OnPush: 0, Default: 1 },
