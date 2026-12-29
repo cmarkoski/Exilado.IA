@@ -4,21 +4,25 @@ const { BrowserWindow, session, shell } = require('electron');
 const shared = require('../app/shared.cjs');
 const { dlog, logUrl } = require('../app/debug-log.cjs');
 const { tr } = require('../app/lang.cjs');
+const { SITE, API, SITE_HOST_RE, LEGACY_SITE } = require('./trade-site.cjs');
 
 const PARTITION = 'persist:ggg-trade';
-const SITE = 'https://www.pathofexile.com';
 // Anything else goes to the system browser. A sign-in that leaves this window midway breaks (the provider's cookie stays here),
-// so the whole Steam and Microsoft/Xbox flows are allowed.
+// so the whole flow of each sign-in the site offers is allowed: Steam, Epic, Microsoft/Xbox and PlayStation.
 const LOGIN_HOSTS = [
+  SITE_HOST_RE,
   /(^|\.)pathofexile\.com$/i,
   /(^|\.)steamcommunity\.com$/i,
   /(^|\.)steampowered\.com$/i,
+  /(^|\.)epicgames\.com$/i,
   /^(login|account|signup)\.live\.com$/i,
   /^login\.microsoftonline\.com$/i,
   /^login\.microsoft\.com$/i,
   /^account\.microsoft\.com$/i,
   /(^|\.)xboxlive\.com$/i,
   /^account\.xbox\.com$/i,
+  /(^|\.)account\.sony\.com$/i,
+  /(^|\.)sonyentertainmentnetwork\.com$/i,
 ];
 const STATUS_TTL_MS = 5 * 60 * 1000;
 const UNKNOWN_TTL_MS = 60 * 1000;
@@ -31,6 +35,7 @@ let loginDone = null;
 let state = { loggedIn: false, account: '', checkedAt: 0 };
 // Set when the trade site refused the cookie; cleared only when the site confirms the login again.
 let expired = false;
+let signOuts = 0;
 
 function authSession() {
   const ses = session.fromPartition(PARTITION);
@@ -48,8 +53,9 @@ function authSession() {
     });
     ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
     // The session cookie has no expiry, so Chromium would drop it on close; keep it until sign-out or a 401.
+    // The old domain too: the author's filter pages still live there and sign in on their own.
     ses.cookies.on('changed', (_ev, cookie, _cause, removed) => {
-      if (removed || !cookie.session || cookie.name !== 'POESESSID' || !/(^|\.)pathofexile\.com$/i.test(cookie.domain || '')) return;
+      if (removed || !cookie.session || cookie.name !== 'POESESSID' || !siteOf(cookie)) return;
       writeCookie(ses, cookie, Math.floor(Date.now() / 1000) + KEEP_SESSION_S).catch((err) =>
         dlog('trade login: sessão não guardada', { msg: err.message }),
       );
@@ -59,9 +65,19 @@ function authSession() {
   return ses;
 }
 
+const LEGACY_HOST_RE = /(^|\.)pathofexile\.com$/i;
+
+// Only the two official sites; the address the cookie is written for follows its own domain.
+function siteOf(cookie) {
+  const domain = cookie.domain || '';
+  if (SITE_HOST_RE.test(domain)) return SITE;
+  if (LEGACY_HOST_RE.test(domain)) return LEGACY_SITE;
+  return '';
+}
+
 async function writeCookie(ses, cookie, expirationDate) {
   await ses.cookies.set({
-    url: SITE,
+    url: siteOf(cookie),
     name: cookie.name,
     value: cookie.value,
     domain: cookie.domain,
@@ -77,8 +93,10 @@ async function writeCookie(ses, cookie, expirationDate) {
 // Sessions saved before cookie encryption sit on disk as plain text: write the cookie once more, encrypted.
 async function resealSession(ses) {
   try {
-    const cookie = (await ses.cookies.get({ url: SITE, name: 'POESESSID' })).find((c) => !c.session);
-    if (cookie) await writeCookie(ses, cookie, cookie.expirationDate);
+    for (const url of [SITE, LEGACY_SITE]) {
+      const cookie = (await ses.cookies.get({ url, name: 'POESESSID' })).find((c) => !c.session && siteOf(c));
+      if (cookie) await writeCookie(ses, cookie, cookie.expirationDate);
+    }
   } catch (err) {
     dlog('trade login: sessão não regravada', { msg: err.message });
   }
@@ -118,29 +136,28 @@ async function canSign() {
   return !expired && (await hasSiteCookie());
 }
 
-// 200 = signed in, 401 or /login redirect = not; anything else (Cloudflare 403, site down) = null, last state kept.
+// The ignore list answers only signed in (checked 18/12/2026): 200 = signed in, 401 = not; anything else (Cloudflare 403, site down) = null, last state kept.
 async function askSite() {
-  const res = await authSession().fetch(`${SITE}/my-account`, {
+  const trade = shared.trade;
+  if (trade && !trade.beginAuthCheck()) {
+    dlog('trade login: estado adiado pelo limite do site');
+    return null;
+  }
+  const ses = authSession();
+  const res = await ses.fetch(`${API}/ignore`, {
     credentials: 'include',
     redirect: 'manual',
+    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     signal: AbortSignal.timeout(10_000),
   });
+  trade?.endAuthCheck(res);
   if (res.status === 401 || (res.status >= 300 && res.status < 400)) return { loggedIn: false, account: '' };
   if (res.status !== 200) {
     dlog('trade login: estado desconhecido', { status: res.status });
     return null;
   }
-  const html = await res.text().catch(() => '');
-  const m = /\/account\/view-profile\/([^"'/?#<\s]+)/i.exec(html);
-  let account = '';
-  if (m) {
-    try {
-      account = decodeURIComponent(m[1]).slice(0, 64);
-    } catch {
-      account = '';
-    }
-  }
-  return { loggedIn: true, account };
+  // The new site shows the account name only through its own token, so the app just says "signed in".
+  return { loggedIn: true, account: '' };
 }
 
 function publicState() {
@@ -152,11 +169,14 @@ const unknownCheckedAt = () => Date.now() - STATUS_TTL_MS + UNKNOWN_TTL_MS;
 
 async function status(force = false) {
   if (!force && state.checkedAt && Date.now() - state.checkedAt < STATUS_TTL_MS) return publicState();
+  const before = signOuts;
   try {
     if (!(await hasSiteCookie())) {
       state = { loggedIn: false, account: '', checkedAt: Date.now() };
     } else {
       const site = await askSite();
+      // Signed out while the site was answering: the answer is about a session that is gone.
+      if (before !== signOuts) return publicState();
       if (site?.loggedIn) expired = false;
       state = site ? { ...site, checkedAt: Date.now() } : { ...state, checkedAt: unknownCheckedAt() };
     }
@@ -226,8 +246,14 @@ function login() {
     }
     dlog('trade login: redirecionado para site fora da lista', { host });
   });
+  // Electron shows an empty page when the address does not load: closes and says so instead.
+  let failed = false;
   win.webContents.on('did-fail-load', (_ev, code, desc, url, isMain) => {
-    if (isMain && code !== -3) dlog('trade login: página não abriu', { code, desc, url: logUrl(url) });
+    // -3: another page took its place, which is not a failure.
+    if (!isMain || code === -3) return;
+    failed = true;
+    dlog('trade login: página não abriu', { code, desc, url: logUrl(url) });
+    if (!win.isDestroyed()) win.close();
   });
   win.webContents.on('did-navigate', async (_ev, url) => {
     let u;
@@ -236,7 +262,7 @@ function login() {
     } catch {
       return;
     }
-    if (!/(^|\.)pathofexile\.com$/i.test(u.hostname) || /^\/login/i.test(u.pathname)) return;
+    if (!SITE_HOST_RE.test(u.hostname) || /^\/login/i.test(u.pathname)) return;
     if (/^\/my-account/i.test(u.pathname)) {
       expired = false;
       state = { loggedIn: true, account: state.account, checkedAt: 0 };
@@ -244,13 +270,15 @@ function login() {
     const now = await status(true);
     if (now.loggedIn && !win.isDestroyed()) win.close();
   });
-  loginDone = new Promise((resolve) => {
+  loginDone = new Promise((resolve, reject) => {
     win.on('closed', async () => {
       loginWin = null;
-      resolve(await status(true));
+      const now = await status(true);
+      if (failed && !now.loggedIn) reject(new Error(tr('A página de login não abriu. Confira a internet e tente de novo.', 'The sign-in page did not open. Check your internet connection and try again.')));
+      else resolve(now);
     });
   });
-  void win.loadURL(`${SITE}/login`);
+  void win.loadURL(`${SITE}/login`).catch(() => {});
   dlog('trade login: janela aberta');
   return loginDone;
 }
@@ -260,10 +288,11 @@ async function logout() {
   const ses = authSession();
   await ses.clearStorageData();
   await ses.clearCache();
+  signOuts++;
   state = { loggedIn: false, account: '', checkedAt: Date.now() };
   expired = false;
   dlog('trade login: saiu');
   return publicState();
 }
 
-Object.assign(exports, { authSession, status, login, logout, canSign, markMaybeExpired, markExpired, isLoginContents });
+Object.assign(exports, { authSession, status, login, logout, canSign, markMaybeExpired, markExpired, isLoginContents, isLoginHost });

@@ -1,7 +1,9 @@
 // Usage: node scripts/test-guided-craft.mjs  (craft guiado do Exilado.IA)
 import assert from 'node:assert/strict';
-import { parseItem } from '../renderer/src/parser/item-parser.ts';
-import * as G from '../renderer/src/web/guided/guided-craft.ts';
+// item-fixtures.mjs registra o resolvedor do upstream (imports .ts sem extensão); por isso os imports do app são dinâmicos.
+import './item-fixtures.mjs';
+const { parseItem } = await import('../renderer/src/parser/item-parser.ts');
+const G = await import('../renderer/src/web/guided/guided-craft.ts');
 
 const item = (rarity, names, mods = [], extra = '') =>
   parseItem(

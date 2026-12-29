@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { DataService } from '../background/data.service';
 import { I18n, TPipe } from '../i18n/i18n';
+import { drawnInSteps } from '../ui/drawn-in-steps';
+import { filterRows, gapPath } from './economy-history';
 import { EconomyState, Row, SortKey } from './economy.state';
 
 @Component({
@@ -12,12 +13,11 @@ import { EconomyState, Row, SortKey } from './economy.state';
   styleUrls: ['./shared.scss', './economy-table.component.scss'],
 })
 export class EconomyTableComponent {
-  private game = inject(DataService);
   private i18n = inject(I18n);
   protected readonly state = inject(EconomyState);
 
   protected readonly rows = computed(() => {
-    const q = this.state.filter().trim().toLowerCase();
+    const q = this.state.filter().trim();
     const all = this.state.data();
     let list: Row[];
     if (q) {
@@ -27,7 +27,7 @@ export class EconomyTableComponent {
     } else {
       list = all[this.state.view()] ?? [];
     }
-    list = list.filter((r) => !q || r.name.toLowerCase().includes(q) || this.game.gameName(r.name).toLowerCase().includes(q) || !!r.base?.toLowerCase().includes(q));
+    list = filterRows(list, q, (n) => this.state.nm(n));
     const key = this.state.sortKey();
     const dir = this.state.sortDesc() ? -1 : 1;
     return [...list].sort((a, b) => {
@@ -37,6 +37,9 @@ export class EconomyTableComponent {
       return (x - y) * dir;
     });
   });
+
+  // "a" alone finds over a thousand items.
+  protected readonly drawn = drawnInSteps(this.rows, () => JSON.stringify([this.state.filter().trim(), this.state.view(), this.state.league()]));
 
   protected readonly searching = this.state.searching;
 
@@ -54,10 +57,10 @@ export class EconomyTableComponent {
   }
 
   protected spark(r: Row): string {
-    if (r.series.length < 2) return '';
-    const lo = Math.min(...r.series);
-    const hi = Math.max(...r.series);
-    const span = hi - lo || 1;
-    return r.series.map((v, i) => `${i ? 'L' : 'M'}${((i / (r.series.length - 1)) * 70).toFixed(1)} ${(20 - ((v - lo) / span) * 18 - 1).toFixed(1)}`).join(' ');
+    const known = r.series.filter((v): v is number => v !== null);
+    if (known.length < 2) return '';
+    const lo = Math.min(...known);
+    const span = Math.max(...known) - lo || 1;
+    return gapPath(r.series, (i) => (i / (r.series.length - 1)) * 70, (v) => 20 - ((v - lo) / span) * 18 - 1);
   }
 }

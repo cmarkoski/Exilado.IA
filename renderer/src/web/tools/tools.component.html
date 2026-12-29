@@ -1,8 +1,8 @@
-<!-- Each tool opens from the top bar (Items, Market, Utilities); ?tab= picks it. -->
+<!-- Each tool opens from the side menu; ?tab= picks it. -->
 <div class="tool-page">
   @switch (tab()) {
     @case ('macros') {
-      <app-macros [embedded]="true" />
+      <app-macros />
     }
     @case ('guided') {
       <app-guided-tab />
@@ -23,6 +23,9 @@
     }
     @case ('notes') {
       <app-notes />
+    }
+    @case ('wheel') {
+      <app-class-wheel />
     }
   }
 </div>
