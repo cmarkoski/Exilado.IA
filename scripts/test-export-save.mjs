@@ -46,7 +46,7 @@ function test(name, fn) {
 }
 
 const save = (fileName, content) => handlers['export:save'](null, { fileName, content });
-const dir = path.join(docs, 'Guia do Exilado');
+const dir = path.join(docs, 'Exilado.IA'); // Exilado.IA: pasta própria (main/src/app/ipc.cjs)
 
 test('CSV das sessões: BOM, ponto e vírgula, CRLF e acentos', () => {
   const csv = [['Data', 'Início', 'Personagem', 'Jogado'], ['21/12/2026', '01:00', 'Ação "Ç"', '1h 05m']].map(csvLine).join('\r\n');

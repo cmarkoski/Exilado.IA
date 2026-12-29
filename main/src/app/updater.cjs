@@ -61,7 +61,7 @@ function installReason(err, opening) {
 }
 
 // Where the installer notes itself in the registry: made from build.appId by electron-builder.
-const INSTALL_GUID = '35810698-fd39-5815-9fa7-cad732da1eaa';
+const INSTALL_GUID = 'cb2f8f45-28aa-5e1a-986b-aacfdce6d05e'; // Exilado.IA: appId br.asgard.exiladoia
 // Longest time an installer is waited for; past it, it is taken as stuck.
 const INSTALL_MAX_MS = 3 * 60 * 1000;
 
