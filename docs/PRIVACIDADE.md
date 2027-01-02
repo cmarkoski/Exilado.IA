@@ -2,6 +2,8 @@
 
 O Guia do Exilado não coleta nem envia dados pessoais. Não tem telemetria nem anúncios. O login no site de trade é opcional e serve apenas para o price-check e comparador do POB: o app não vê sua senha, a sessão fica só no seu computador e só é usada com o site oficial de trade.
 
+Com "Ler as recompensas da tela" ligado (vem desligado), o app tira uma imagem do jogo quando você aperta a tecla e lê o texto nela. Tudo acontece no seu computador: a imagem não é salva nem enviada.
+
 ## Com quem o app conversa
 
 - **Site oficial do Path of Exile:** trade, preços, imagens dos itens e o placar público da guerra dos castelos (aba Castelos). O placar é consultado uma vez ao abrir o app (para mostrar ou esconder o botão),
@@ -14,6 +16,8 @@ O Guia do Exilado não coleta nem envia dados pessoais. Não tem telemetria nem 
 ---
 
 Guia do Exilado does not collect or send personal data. No telemetry or ads. Signing in to the trade site is optional and is only used for the price check and the PoB comparator: the app never sees your password, and the session stays on your computer and is only used with the official trade site.
+
+With "Read the rewards from the screen" on (off by default), the app takes one picture of the game when you press the key and reads the text in it. It all happens on your computer: the picture is not saved or sent.
 
 ## Who the app talks to
 

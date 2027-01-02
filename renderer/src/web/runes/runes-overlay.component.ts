@@ -8,11 +8,13 @@ import { IconComponent } from '../ui/icon.component';
 import { OverlayTopbarComponent } from '../ui/overlay-topbar.component';
 import { RUNES_DEMO_LINES, RUNES_DEMO_RATES } from './runes-demo';
 import {
+  MAX_PICKS,
   addPick,
   bestPick,
   buildRows,
   formatAmount,
   parseQuick,
+  picksFromLines,
   pickTotals,
   quickMatch,
   removePick,
@@ -35,7 +37,7 @@ interface PriceView {
   cur: string;
 }
 
-// Nothing is read from the screen. Browser test: #/runes?demo=1.
+// The screen is read only with runes.readScreen on. Browser test: #/runes?demo=1 (&read=1 for a sample reading).
 @Component({
   selector: 'app-runes-overlay',
   imports: [TPipe, IconComponent, OverlayTopbarComponent],
@@ -62,7 +64,10 @@ export class RunesOverlayComponent implements AfterViewInit, OnDestroy {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly league = signal('');
+  // '' = not reading; none = nothing recognised; blind = the game could not be seen.
+  protected readonly reading = signal<'' | 'busy' | 'done' | 'none' | 'blind'>('');
   private loadSeq = 0;
+  private readSeq = 0;
   protected readonly typing = signal(false);
 
   private readonly rows = computed(() => buildRows(this.defs(), this.lines()));
@@ -91,7 +96,7 @@ export class RunesOverlayComponent implements AfterViewInit, OnDestroy {
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { rewards?: RewardDef[] } | null) => this.defs.set(Array.isArray(j?.rewards) ? j.rewards : []))
       .catch(() => this.defs.set([]));
-    this.subs.push(bridge.runes.onShow(() => this.onShow()));
+    this.subs.push(bridge.runes.onShow((p) => this.onShow(p?.reading === true)));
   }
 
   ngAfterViewInit(): void {
@@ -111,10 +116,41 @@ export class RunesOverlayComponent implements AfterViewInit, OnDestroy {
   }
 
   // A new runeshape window, so the comparison starts empty.
-  private onShow(): void {
+  private onShow(reading: boolean): void {
     this.picks.set([]);
     this.query.set('');
-    void this.loadPrices();
+    const prices = this.loadPrices();
+    const my = ++this.readSeq;
+    this.reading.set(reading ? 'busy' : '');
+    if (reading) void this.readStone(my, prices);
+  }
+
+  // Names match without prices too; they are only waited for to put the best ones first.
+  private async readStone(my: number, prices: Promise<void>): Promise<void> {
+    const pick = async (where: 'panel' | 'all'): Promise<{ ok: boolean; picks: Pick[] }> => {
+      const read = await bridge.runes
+        .read(where)
+        .catch(() => ({ ok: false, lines: [] as string[] }));
+      await prices;
+      await this.waitDefs(); // a failed price load returns before the list arrives
+      const namePt = (en: string): string => this.data.ptName(en) ?? en;
+      return { ok: read.ok, picks: picksFromLines(read.lines, this.rows(), namePt) };
+    };
+    let r = await pick('panel');
+    if (my === this.readSeq && !r.picks.length) {
+      const all = await pick('all');
+      r = { ok: r.ok || all.ok, picks: all.picks };
+    }
+    if (my !== this.readSeq) return;
+    // What the player already clicked meanwhile stays.
+    if (r.picks.length)
+      this.picks.update((mine) =>
+        r.picks
+          .filter((p) => !mine.some((m) => m.name === p.name))
+          .reduceRight((list, p) => [p, ...list], [...mine])
+          .slice(0, MAX_PICKS),
+      );
+    this.reading.set(r.picks.length ? 'done' : r.ok ? 'none' : 'blind');
   }
 
   private async loadPrices(): Promise<void> {

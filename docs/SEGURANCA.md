@@ -7,7 +7,7 @@ de terceiros: cada tecla ou clique seu faz no máximo uma ação no jogo, e nada
 
 - Ler ou alterar a memória do jogo.
 - Injetar DLL ou código no jogo.
-- Capturar a tela ou ler o que aparece nela (OCR).
+- Capturar a tela sem você pedir. Vem desligado; a única exceção é "Ler as recompensas da tela", explicada abaixo.
 - Fazer mais de uma ação por tecla, ou qualquer ação sem você apertar uma tecla ou clicar.
 - Pedir sua senha ou o seu POESESSID.
 
@@ -21,6 +21,10 @@ de terceiros: cada tecla ou clique seu faz no máximo uma ação no jogo, e nada
 - **A posição e os cliques do mouse**: só com a árvore de passivas aberta (Alt+T), para o desenho acompanhar quando você
   arrasta a árvore do jogo, e com o F7 segurado, para os preços seguirem a aba do baú que você clicou. Nada da tela é lido.
 - **Seu filtro de itens**: o filtro que o jogo baixou, para a aba Filtro.
+- **A tela do jogo, só se você ligar** "Ler as recompensas da tela" (Configurações → Overlays → Recompensas de runas; vem desligado):
+  cada vez que você aperta a tecla do painel (Alt+R), com o PoE2 em foco, o app tira **uma** imagem da área do jogo e lê nela os
+  nomes das recompensas (OCR), no seu computador. A imagem fica só na memória até o painel fechar: não é salva nem enviada.
+  Nada é clicado no jogo.
 
 ## O que o app envia ao jogo
 
@@ -59,7 +63,7 @@ each key press or click of yours does at most one action in the game, and nothin
 
 - Read or change the game's memory.
 - Inject DLLs or code into the game.
-- Capture the screen or read what is on it (OCR).
+- Capture the screen without you asking. It is off by default; the only exception is "Read the rewards from the screen", explained below.
 - Do more than one action per key press, or any action without you pressing a key or clicking.
 - Ask for your password or your POESESSID.
 
@@ -73,6 +77,10 @@ each key press or click of yours does at most one action in the game, and nothin
 - **The mouse position and clicks**: only with the passive tree open (Alt+T), so the drawing follows when you drag the
   game's tree, and while F7 is held, so the prices follow the stash tab you clicked. Nothing on the screen is read.
 - **Your item filter**: the filter the game downloaded, for the Filter tab.
+- **The game's screen, only if you turn on** "Read the rewards from the screen" (Settings → Overlays → Rune rewards; off by default):
+  each time you press the panel's key (Alt+R), with PoE2 focused, the app takes **one** picture of the game's area and reads the
+  reward names in it (OCR), on your computer. The picture stays in memory until the panel closes: it is not saved or sent.
+  Nothing is clicked in the game.
 
 ## What the app sends to the game
 

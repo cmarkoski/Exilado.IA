@@ -351,7 +351,7 @@ export const HELP_EN: HelpSection[] = [
           { hk: 'zoneLayouts', text: 'Shows the layouts of the current area. Pick the one that matches your minimap.' },
           { hk: 'passiveTree', text: 'Shows your build tree on top of the game tree. Green is a new point, white stays and red goes away.' },
           { hk: 'stashPrices', text: 'Hold it with a special stash tab open, such as Currency or Essences, to see the price of each item.' },
-          { hk: 'runeshape', text: 'Shows the possible rune rewards, with the price of each one.' },
+          { hk: 'runeshape', text: 'Shows the possible rune rewards, with the price of each one. Settings can turn on screen reading, which compares the ones on the open stone.' },
         ],
       },
       { t: 'h', text: 'Move, pin and close' },

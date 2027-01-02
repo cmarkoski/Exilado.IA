@@ -73,7 +73,7 @@ O texto abaixo é do projeto original e descreve as funções que vieram dele.
 
 **Vai lagar o jogo?** Não. Quase não usa processador.
 
-**Corro risco de ban?** O mesmo de qualquer overlay: uma ação por tecla, sem ler a tela e sem mexer na memória do jogo. Detalhes em [SEGURANCA.md](docs/SEGURANCA.md) e [PRIVACIDADE.md](docs/PRIVACIDADE.md).
+**Corro risco de ban?** O mesmo de qualquer overlay: uma ação por tecla e sem mexer na memória do jogo. A tela só é lida se você ligar a leitura das recompensas de runas. Detalhes em [SEGURANCA.md](docs/SEGURANCA.md) e [PRIVACIDADE.md](docs/PRIVACIDADE.md).
 
 **Vai ter para o PoE 1?** Sim, mas por enquanto o foco é o PoE 2.
 

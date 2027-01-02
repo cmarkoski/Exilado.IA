@@ -184,10 +184,10 @@ function browserFallback(): ExiladoBridge {
     },
 
     // --- slot: runes ---
-    // Browser test: #/runes?demo=1 uses sample prices.
+    // Browser test: #/runes?demo=1 uses sample prices; #/runes?demo=1&read=1 also a sample reading.
     runes: {
       onShow: (cb) => {
-        setTimeout(() => cb(null), 0);
+        setTimeout(() => cb({ reading: /[?&]read=1\b/.test(location.hash) }), 0);
         return () => {};
       },
       size: () => {},
@@ -198,6 +198,7 @@ function browserFallback(): ExiladoBridge {
       resetPosition: () => {},
       focus: async () => true,
       blur: () => {},
+      read: async () => ({ ok: true, lines: ['Runeshape', '1x Perfect Flux', '3x Greater Orb of', 'Augmentation', '2x Chaos 0rb', "1x Olroth's Saga", 'Combine'] }),
     },
 
     // --- slot: follow ---

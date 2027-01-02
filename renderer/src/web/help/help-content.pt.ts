@@ -351,7 +351,7 @@ export const HELP_PT: HelpSection[] = [
           { hk: 'zoneLayouts', text: 'Mostra os layouts da área atual. Escolha o desenho igual ao seu minimapa.' },
           { hk: 'passiveTree', text: 'Mostra a árvore da sua build por cima da árvore do jogo. Verde é ponto novo, branco continua e vermelho sai.' },
           { hk: 'stashPrices', text: 'Segure com uma aba especial do baú aberta, como Moedas ou Essências, para ver o preço de cada item.' },
-          { hk: 'runeshape', text: 'Mostra as recompensas possíveis das runas, com o preço de cada uma.' },
+          { hk: 'runeshape', text: 'Mostra as recompensas possíveis das runas, com o preço de cada uma. Nas Configurações dá para ligar a leitura da tela, que já compara as da pedra aberta.' },
         ],
       },
       { t: 'h', text: 'Mover, fixar e fechar' },

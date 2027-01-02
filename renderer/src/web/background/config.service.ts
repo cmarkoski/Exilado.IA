@@ -39,7 +39,7 @@ const DEFAULT_CONFIG: AppConfig = {
   stash: { enabled: true, tab: 'currency1', min: 1, offsetX: 0, offsetY: 0, folders: {} },
 
   // --- slot: runes ---
-  runes: { enabled: true, pos: null, pinned: false },
+  runes: { enabled: true, readScreen: false, pos: null, pinned: false },
   // --- slot: follow ---
   follow: { enabled: true, activeId: '', notify: true, pos: null, pinned: false },
   // --- slot: live ---

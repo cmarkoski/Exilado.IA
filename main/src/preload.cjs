@@ -162,6 +162,7 @@ contextBridge.exposeInMainWorld('exilado', {
     pin: (pinned) => ipcRenderer.send('runes:pin', !!pinned),
     resetPosition: () => ipcRenderer.send('runes:reset-position'),
     focus: () => ipcRenderer.invoke('runes:focus'),
+    read: (where) => ipcRenderer.invoke('runes:read', where === 'all' ? 'all' : 'panel'),
     blur: () => ipcRenderer.send('runes:blur'),
   },
 

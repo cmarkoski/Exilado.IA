@@ -2599,6 +2599,12 @@ export const EN: Record<string, string> = {
   'runesov.hidden': '{n} more: type to find them.',
   'runesov.source': 'Price per unit · poe.ninja · {league}',
   'runesov.set.show': 'Open the reward list with the key',
+  'runesov.read.busy': 'Reading the stone...',
+  'runesov.read.done': 'Read from the screen. Check the names and amounts.',
+  'runesov.read.none': 'No reward recognised. Click them or type.',
+  'runesov.read.blind': 'Could not see the game. Use borderless window mode.',
+  'runesov.set.read': 'Read the rewards from the screen',
+  'runesov.set.read.d': 'When you press the key, the app takes one picture of the game, reads the names and compares them. The picture stays in memory: it is not saved or sent.',
   // --- slot: live ---
   'live.account': 'Trade account',
   'live.addTitle': 'Add a search',

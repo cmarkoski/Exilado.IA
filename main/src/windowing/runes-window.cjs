@@ -1,5 +1,6 @@
 'use strict';
-// Nothing is read from the screen and no key is sent; the window only takes focus while the player types in its search.
+// No key is sent; the window only takes focus while the player types in its search.
+// The screen is read only with the option on (off by default): one picture per key press, see ../runes/runes-capture.cjs.
 const { BrowserWindow, screen, ipcMain } = require('electron');
 const { foregroundInfo, foregroundHandle, restoreForeground, focusGameWindow } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
@@ -25,7 +26,8 @@ const FOCUS_GRACE_MS = 300;
 const FOCUS_CHECKS_MS = [0, 40, 80];
 
 // Content size in page pixels; the window is this times the zoom.
-const runesState = { visible: false, booting: false, width: 480, height: 500, prevFg: null, focusMovedAt: 0 };
+// shot = the picture of this opening (a promise), dropped when the panel closes.
+const runesState = { visible: false, booting: false, width: 480, height: 500, prevFg: null, focusMovedAt: 0, shot: null };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -80,10 +82,51 @@ function isRunesPinned() {
   return overlayDrag.isPinnedCfg('runes');
 }
 
+const readsScreen = () => shared.config?.runes?.readScreen === true;
+
+// Loaded on first use: with the option off nothing that reads the screen is even loaded.
+const capture = () => require('../runes/runes-capture.cjs');
+
+async function takeShot() {
+  try {
+    return await capture().captureGame();
+  } catch (err) {
+    dlog('runas: captura falhou', { msg: err.message });
+    return null;
+  }
+}
+
+// The text itself is never logged.
+async function readShot(where) {
+  const shot = readsScreen() ? await runesState.shot : null;
+  if (!shot) return { ok: false, lines: [] };
+  const t0 = Date.now();
+  try {
+    const lines = await (where === 'all' ? capture().readAll(shot) : capture().readPanel(shot));
+    dlog('runas: leitura', {
+      onde: where === 'all' ? 'jogo' : 'janela',
+      linhas: lines ? lines.length : -1,
+      ms: Date.now() - t0,
+    });
+    return { ok: lines !== null, lines: lines || [] };
+  } catch (err) {
+    dlog('runas: leitura falhou', { msg: err.message });
+    return { ok: false, lines: [] };
+  }
+}
+
 async function openRunes() {
   if (runesState.booting) return dlog('runas: tecla ignorada', { motivo: 'abrindo' });
   if (!foregroundInfo().poeFocused) return dlog('runas: tecla ignorada', { motivo: 'jogo sem foco' });
   overlayExclusive.closeOthers('runes');
+  const reading = readsScreen();
+  if (reading) {
+    // Before the panel shows, so it is never in the picture.
+    runesState.booting = true;
+    runesState.shot = takeShot();
+    await runesState.shot;
+    runesState.booting = false;
+  }
   if (!shared.runesWin || !shared.runesWin.__ready) {
     runesState.booting = true;
     let ok = false;
@@ -97,7 +140,7 @@ async function openRunes() {
     if (shared.config?.runes?.enabled === false) return dlog('runas: janela não abriu', { motivo: 'desligado' });
   }
   overlayExclusive.closeOthers('runes');
-  overlays.send(shared.runesWin, 'runes:show', null);
+  overlays.send(shared.runesWin, 'runes:show', { reading });
   placeRunesWindow();
   shared.runesWin.showInactive();
   runesState.visible = true;
@@ -121,6 +164,7 @@ function giveBackFocus() {
 function closeRunes() {
   if (!runesState.visible) return;
   runesState.visible = false;
+  runesState.shot = null;
   drag.cancel();
   giveBackFocus();
   shared.runesWin?.hide();
@@ -194,6 +238,7 @@ function registerRunesIpc() {
     }
   });
   ipcMain.handle('runes:focus', () => takeFocus());
+  ipcMain.handle('runes:read', (_e, where) => readShot(where));
   ipcMain.on('runes:blur', () => giveBackFocus());
 }
 

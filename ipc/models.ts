@@ -235,7 +235,7 @@ export interface AppConfig {
   stash: { enabled: boolean; tab: string; min: number; offsetX: number; offsetY: number; folders: Record<string, boolean> };
 
   // --- slot: runes ---
-  runes: { enabled: boolean; pos?: { x: number; y: number } | null; pinned?: boolean };
+  runes: { enabled: boolean; readScreen: boolean; pos?: { x: number; y: number } | null; pinned?: boolean };
 
   // --- slot: follow ---
   // activeId = followed build file in userData/follow; notify = in-game notice when the character reaches a new stage.

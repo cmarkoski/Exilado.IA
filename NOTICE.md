@@ -5,6 +5,7 @@
 - [poe.re](https://github.com/veiset/poe.re)
 - [ExileLens](https://github.com/arewoz/ExileLens)
 - [Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)
+- [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache 2.0) e os dados de leitura [@tesseract.js-data/eng](https://github.com/naptha/tessdata) (pacote npm MIT)
 
 ## Exile-UI (MIT)
 

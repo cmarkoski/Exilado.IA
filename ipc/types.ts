@@ -1073,8 +1073,17 @@ export interface ExiladoFollowApi {
 }
 
 // --- slot: runes --- (runeshape rewards price panel, #/runes)
+export interface RunesShow {
+  // True = a picture was taken with this key press: ask for its text with read().
+  reading: boolean;
+}
+export interface RunesRead {
+  // False = nothing could be seen (option off, full screen, error).
+  ok: boolean;
+  lines: string[];
+}
 export interface ExiladoRunesApi {
-  onShow(cb: (payload: null) => void): Unsub;
+  onShow(cb: (payload: RunesShow | null) => void): Unsub;
   // Page pixels (the window is this times the overlay zoom).
   size(width: number, height: number): void;
   close(): void;
@@ -1085,6 +1094,8 @@ export interface ExiladoRunesApi {
   // False when Windows refused.
   focus(): Promise<boolean>;
   blur(): void;
+  // 'panel' = the runeshape window, 'all' = the whole game; same picture, taken with the key press.
+  read(where: 'panel' | 'all'): Promise<RunesRead>;
 }
 
 // --- slot: live --- (live search: Ferramentas › Busca ao vivo, the price check button and the card #/live-card)

@@ -31,6 +31,21 @@
     }
   </div>
 
+  @switch (reading()) {
+    @case ('busy') {
+      <p class="msg" role="status">{{ 'runesov.read.busy' | t }}</p>
+    }
+    @case ('done') {
+      <p class="msg" role="status">{{ 'runesov.read.done' | t }}</p>
+    }
+    @case ('none') {
+      <p class="msg err" role="status">{{ 'runesov.read.none' | t }}</p>
+    }
+    @case ('blind') {
+      <p class="msg err" role="status">{{ 'runesov.read.blind' | t }}</p>
+    }
+  }
+
   @if (totals().length) {
     <section class="cmp" [attr.aria-label]="'runesov.compare' | t">
       <div class="cmp-head">

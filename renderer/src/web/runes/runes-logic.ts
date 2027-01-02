@@ -161,3 +161,99 @@ export function formatAmount(n: number, locale: string): string {
   const r = n >= 100 ? Math.round(n) : n >= 10 ? Math.round(n * 10) / 10 : Math.round(n * 100) / 100;
   return r.toLocaleString(locale);
 }
+
+// Share of equal letters after the cheapest edits; 1 = same text.
+function similarity(a: string, b: string): number {
+  const max = Math.max(a.length, b.length);
+  if (!max) return 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return 1 - prev[b.length] / max;
+}
+
+// One wrong letter in a short name, two in a usual one.
+const MIN_SIMILAR = 0.84;
+
+const wordsOf = (s: string): string[] =>
+  plainText(s)
+    .replace(/[\u2018\u2019`\u00b4]/g, "'")
+    .replace(/¢/g, 'c') // the reader's "ç"
+    .replace(/[^\p{L}\p{N}'×]+/gu, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+const digitsOf = (words: readonly string[]): string =>
+  words.filter((w) => /^\d+$/.test(w)).join(' ');
+
+// "3x", "x3", "3" or "3 x" right before the name. Beyond the game's own stacks it is a misread: 1.
+function qtyBefore(words: readonly string[]): number {
+  const last = words.at(-1) ?? '';
+  const one =
+    /^(\d{1,2})[x×]?$/.exec(last) ??
+    /^[x×](\d{1,2})$/.exec(last) ??
+    (/^[x×]$/.test(last) ? /^(\d{1,2})$/.exec(words.at(-2) ?? '') : null);
+  return one ? clampQty(one[1]) : 1;
+}
+
+interface Hit {
+  row: RewardRow;
+  qty: number;
+  score: number;
+  length: number;
+}
+
+function bestHit(
+  words: readonly string[],
+  names: readonly { row: RewardRow; words: string[] }[],
+): Hit | null {
+  let best: Hit | null = null;
+  for (const { row, words: name } of names) {
+    // One word more or less: the reader sometimes splits or joins them.
+    for (const size of [name.length, name.length + 1, name.length - 1])
+      for (let at = 0; size > 0 && at + size <= words.length; at++) {
+        const part = words.slice(at, at + size);
+        // "Level 19" read as "Level 20" is another item, not a misread letter.
+        if (digitsOf(part) !== digitsOf(name)) continue;
+        const score = similarity(part.join(' '), name.join(' '));
+        if (score < MIN_SIMILAR) continue;
+        // "Orb of Augmentation" is inside "Greater Orb of Augmentation": the longer name wins.
+        const length = name.join(' ').length;
+        if (!best || length * score > best.length * best.score)
+          best = { row, qty: qtyBefore(words.slice(0, at)), score, length };
+      }
+  }
+  return best;
+}
+
+// Rewards named in the text read from the screen, each once with its biggest amount, the most valuable first.
+// `gameName` gives the Portuguese names: the game may run in either language.
+export function picksFromLines(
+  lines: readonly string[],
+  rows: readonly RewardRow[],
+  gameName: (en: string) => string = (en) => en,
+): Pick[] {
+  const names: { row: RewardRow; words: string[] }[] = [];
+  for (const row of rows)
+    for (const n of new Set([row.name, gameName(row.name)])) names.push({ row, words: wordsOf(n) });
+  const text = lines.map(wordsOf);
+  const found = new Map<string, number>();
+  for (let i = 0; i < text.length; i++) {
+    const own = bestHit(text[i], names);
+    // A long name takes two lines; only a longer name than each line has alone counts.
+    const both = i + 1 < text.length ? bestHit([...text[i], ...text[i + 1]], names) : null;
+    const next = both ? bestHit(text[i + 1], names) : null;
+    const wrapped = !!both && both.length > Math.max(own?.length ?? 0, next?.length ?? 0);
+    const hit = wrapped ? both : own;
+    if (!hit) continue;
+    found.set(hit.row.name, Math.max(hit.qty, found.get(hit.row.name) ?? 0));
+    if (wrapped) i++;
+  }
+  const picks = [...found].map(([name, qty]) => ({ name, qty }));
+  const worth = new Map(pickTotals(picks, rows).map((t) => [t.name, t.total ?? -1]));
+  return picks.sort((a, b) => worth.get(b.name)! - worth.get(a.name)!).slice(0, MAX_PICKS);
+}

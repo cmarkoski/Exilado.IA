@@ -2600,6 +2600,12 @@ export const PT_BR: Record<string, string> = {
   'runesov.hidden': 'Mais {n}: digite para achar.',
   'runesov.source': 'Preço por unidade · poe.ninja · {league}',
   'runesov.set.show': 'Abrir a lista de recompensas com a tecla',
+  'runesov.read.busy': 'Lendo a pedra...',
+  'runesov.read.done': 'Lido da tela. Confira os nomes e as quantidades.',
+  'runesov.read.none': 'Não reconheci nenhuma recompensa. Clique nelas ou digite.',
+  'runesov.read.blind': 'Não consegui ver o jogo. Use o modo janela sem bordas.',
+  'runesov.set.read': 'Ler as recompensas da tela',
+  'runesov.set.read.d': 'Ao apertar a tecla, o app tira uma imagem do jogo, lê os nomes e já compara. A imagem fica só na memória: não é salva nem enviada.',
   // --- slot: live ---
   'live.account': 'Conta do trade',
   'live.addTitle': 'Adicionar busca',
